@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PyDesktop Player</title>
+<style>
+html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#000; }
+#player, #player iframe { width:100%; height:100%; border:0; }
+</style>
+<script>
+/*__QWEBCHANNEL_JS__*/
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</head>
+<body>
+<div id="player"></div>
+<script>
+var player = null;
+var bridge = null;
+var pendingVideoId = null;
+var pendingVolume = null;
+
+function notifyReady() {
+  if (bridge !== null) {
+    bridge.on_ready();
+  }
+}
+
+function notifyState(state) {
+  if (bridge !== null) {
+    bridge.on_state(state);
+  }
+}
+
+function notifyError(error) {
+  if (bridge !== null) {
+    bridge.on_error(error);
+  }
+}
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    host: 'https://www.youtube-nocookie.com',
+    width: '100%',
+    height: '100%',
+    playerVars: {
+      autoplay: 1,
+      controls: 1,
+      rel: 0,
+      playsinline: 1,
+      origin: 'https://pydesktop.local'
+    },
+    events: {
+      onReady: function () {
+        if (pendingVolume !== null) {
+          player.setVolume(pendingVolume);
+          pendingVolume = null;
+        }
+        if (pendingVideoId !== null) {
+          player.loadVideoById(pendingVideoId);
+          pendingVideoId = null;
+          player.playVideo();
+        }
+        notifyReady();
+      },
+      onStateChange: function (event) {
+        notifyState(event.data);
+      },
+      onError: function (event) {
+        notifyError(event.data);
+      }
+    }
+  });
+}
+
+window.pd = {
+  load: function (id) {
+    pendingVideoId = id;
+    if (player !== null) {
+      player.loadVideoById(id);
+      pendingVideoId = null;
+      player.playVideo();
+    }
+  },
+  play: function () {
+    if (player !== null) {
+      player.playVideo();
+    }
+  },
+  pause: function () {
+    if (player !== null) {
+      player.pauseVideo();
+    }
+  },
+  setVolume: function (volume) {
+    pendingVolume = volume;
+    if (player !== null) {
+      player.setVolume(volume);
+      pendingVolume = null;
+    }
+  }
+};
+
+new QWebChannel(qt.webChannelTransport, function (channel) {
+  bridge = channel.objects.bridge;
+});
+</script>
+</body>
+</html>

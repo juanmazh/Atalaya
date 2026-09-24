@@ -10,8 +10,10 @@ from PySide6.QtWidgets import QGridLayout, QLabel, QMainWindow, QVBoxLayout, QWi
 
 from ..config import Prefs, Settings
 from ..core.images import ImageLoader
+from ..services.youtube.search import YouTubeSearchClient
 from .components.card import Card
 from .top_bar import TopBar
+from .widgets.music.music_widget import MusicWidget
 
 if TYPE_CHECKING:
     import httpx
@@ -38,6 +40,12 @@ class MainWindow(QMainWindow):
         self._http = http
         self._persist_prefs = persist_prefs
         self._images = ImageLoader(http)
+        self._music_search = YouTubeSearchClient(
+            self._http,
+            self._settings.youtube_api_key,
+            max_results=self._prefs.music.max_results,
+            music_only=self._prefs.music.music_category_only,
+        )
         self._cards: list[Card] = []
         self.setWindowTitle("PyDesktop")
         self._build_ui()
@@ -56,7 +64,17 @@ class MainWindow(QMainWindow):
         grid_layout.setVerticalSpacing(GRID_SPACING)
         for column, title in enumerate(("Música", "Noticias", "AoE2 en directo")):
             card = Card(title)
-            card.set_content(self._create_placeholder())
+            content = (
+                MusicWidget(
+                    self._music_search,
+                    self._images,
+                    self._prefs,
+                    self._persist_prefs,
+                )
+                if column == 0
+                else self._create_placeholder()
+            )
+            card.set_content(content)
             grid_layout.addWidget(card, 0, column)
             grid_layout.setColumnStretch(column, GRID_STRETCHES[column])
             self._cards.append(card)

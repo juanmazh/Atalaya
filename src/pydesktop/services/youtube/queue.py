@@ -20,6 +20,13 @@ class PlayQueue:
             self._items.insert(self._current_index, video)
         return video
 
+    def play_index(self, index: int) -> VideoResult:
+        """Selecciona y devuelve el vídeo de una posición concreta."""
+        if not 0 <= index < len(self._items):
+            raise IndexError("índice de cola fuera de rango")
+        self._current_index = index
+        return self._items[index]
+
     def add(self, video: VideoResult) -> None:
         """Añade un vídeo al final salvo duplicado consecutivo."""
         if not self._items or self._items[-1] != video:

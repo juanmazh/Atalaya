@@ -1,5 +1,7 @@
 """Pruebas de la cola de reproducción."""
 
+import pytest
+
 from pydesktop.services.youtube.models import VideoResult
 from pydesktop.services.youtube.queue import PlayQueue
 
@@ -26,6 +28,21 @@ def test_play_now_inserts_after_current() -> None:
     assert queue.items == (selected, first, second)
     assert queue.current is selected
     assert queue.current_index == 0
+
+
+def test_play_index_selects_requested_video() -> None:
+    """Selecciona directamente un vídeo y rechaza índices inválidos."""
+    queue = PlayQueue()
+    first = _video("a")
+    second = _video("b")
+    queue.add(first)
+    queue.add(second)
+
+    assert queue.play_index(1) is second
+    assert queue.current is second
+    assert queue.current_index == 1
+    with pytest.raises(IndexError):
+        queue.play_index(2)
 
 
 def test_next_and_previous_stop_at_extremes() -> None:

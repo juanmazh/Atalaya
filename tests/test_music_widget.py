@@ -1,0 +1,178 @@
+"""Pruebas de smoke del widget de música."""
+
+from collections.abc import Callable
+
+import httpx
+from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtGui import QPixmap
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QListWidget, QPushButton, QSlider, QTabWidget, QWidget
+from pytestqt.qtbot import QtBot
+
+from pydesktop.config import Prefs
+from pydesktop.core.images import ImageLoader
+from pydesktop.services.youtube.models import VideoResult
+from pydesktop.ui.widgets.music.music_widget import MusicWidget
+from pydesktop.ui.widgets.music.result_item import ResultItem
+
+
+class _FakePlayer(QWidget):
+    ready = Signal()
+    state_changed = Signal(int)
+    error = Signal(int)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.loaded: list[str] = []
+        self.volume = 0
+
+    def load_video(self, video_id: str) -> None:
+        self.loaded.append(video_id)
+
+    def play(self) -> None:
+        return None
+
+    def pause(self) -> None:
+        return None
+
+    def set_volume(self, volume: int) -> None:
+        self.volume = volume
+
+
+class _FakeSearch:
+    _api_key = "test-key"
+
+    def __init__(self, videos: list[VideoResult]) -> None:
+        self.videos = videos
+        self.query = ""
+
+    def search(self, query: str) -> list[VideoResult]:
+        self.query = query
+        return self.videos
+
+
+class _FakeImages:
+    def load(self, url: str, callback: Callable[[QPixmap], None]) -> None:
+        del url, callback
+
+
+def _video(video_id: str) -> VideoResult:
+    return VideoResult(
+        video_id=video_id,
+        title=f"Título {video_id}",
+        channel="Canal",
+        thumbnail_url=None,
+    )
+
+
+def test_result_item_click_behavior(qtbot: QtBot) -> None:
+    """Reproduce con doble click y añade solo con el botón +."""
+    video = _video("result")
+    played: list[VideoResult] = []
+    added: list[VideoResult] = []
+    item = ResultItem(video, _FakeImages(), played.append, added.append)
+    qtbot.addWidget(item)
+    item.resize(400, 80)
+    item.show()
+
+    QTest.mouseClick(
+        item,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        QPoint(8, 8),
+    )
+    assert played == []
+
+    QTest.mouseDClick(
+        item,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        QPoint(8, 8),
+    )
+    assert played == [video]
+
+    add_button = item.findChild(QPushButton)
+    assert add_button is not None
+    QTest.mouseClick(add_button, Qt.MouseButton.LeftButton)
+    assert added == [video]
+    assert played == [video]
+
+
+def test_music_widget_search_play_and_queue(qtbot: QtBot) -> None:
+    """Busca sin red, reproduce con un doble y actualiza la cola."""
+    first = _video("first")
+    second = _video("second")
+    search = _FakeSearch([first, second])
+    player = _FakePlayer()
+    prefs = Prefs()
+    persisted: list[bool] = []
+
+    def persist_prefs() -> None:
+        persisted.append(True)
+
+    transport = httpx.MockTransport(lambda request: httpx.Response(200))
+    with httpx.Client(transport=transport) as http:
+        widget = MusicWidget(
+            search,
+            ImageLoader(http),
+            prefs,
+            persist_prefs,
+            player,
+        )
+        qtbot.addWidget(widget)
+
+        widget.search("lofi")
+        qtbot.waitUntil(lambda: search.query == "lofi")
+        qtbot.waitUntil(lambda: widget.findChildren(QTabWidget)[0].count() == 2)
+
+        widget.play_now(first)
+        widget.add_to_queue(second)
+
+        assert player.loaded == ["first"]
+        assert widget._now_playing.text() == "Título first"
+        assert widget.findChildren(QTabWidget)[0].tabText(1) == "Cola (2)"
+
+        widget.findChild(QSlider).setValue(33)
+        assert prefs.music.volume == 33
+        assert persisted
+
+        player.state_changed.emit(1)
+        assert widget._play_button.text() == "⏸"
+        player.state_changed.emit(2)
+        assert widget._play_button.text() == "▶"
+
+        player.state_changed.emit(0)
+        assert player.loaded == ["first", "second"]
+
+
+def test_music_widget_queue_click_plays_index(qtbot: QtBot) -> None:
+    """Un click en la cola selecciona y reproduce ese índice."""
+    first = _video("first")
+    second = _video("second")
+    player = _FakePlayer()
+    transport = httpx.MockTransport(lambda request: httpx.Response(200))
+    with httpx.Client(transport=transport) as http:
+        widget = MusicWidget(
+            _FakeSearch([]),
+            ImageLoader(http),
+            Prefs(),
+            lambda: None,
+            player,
+        )
+        qtbot.addWidget(widget)
+        widget.add_to_queue(first)
+        widget.add_to_queue(second)
+
+        queue_list = widget.findChild(QListWidget)
+        assert queue_list is not None
+        queue_item = queue_list.item(1)
+        assert queue_item is not None
+        QTest.mouseClick(
+            queue_list.viewport(),
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            queue_list.visualItemRect(queue_item).center(),
+        )
+
+        assert player.loaded == ["second"]
+        assert widget._queue.current_index == 1
