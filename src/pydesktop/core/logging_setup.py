@@ -26,3 +26,6 @@ def setup_logging(level: int = logging.INFO) -> None:
         handlers=[console_handler, file_handler],
         force=True,
     )
+    # httpx registra las URLs completas a nivel INFO y filtraría la API key en el log.
+    for logger_name in ("httpx", "httpcore"):
+        logging.getLogger(logger_name).setLevel(logging.WARNING)
