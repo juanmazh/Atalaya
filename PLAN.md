@@ -418,6 +418,7 @@ class LivePlayer(BaseModel):
     slot: int | None = None
     country: str | None = None
     verified: bool = False
+    rank: int | None = None       # el socket ya lo trae (confirmado en la Fase 1)
 
 class LiveMatch(BaseModel):
     match_id: int
@@ -489,7 +490,7 @@ class LiveMatchStore:
 - `aoe2_widget.py`: `Aoe2Widget(client: Aoe2CompanionClient, prefs: Prefs, socket: OngoingMatchesSocket | None = None)` (si `socket` es `None` crea uno real).
   - Arranque: descarga el top en un worker, construye el mapa `profile_id -> rank` y abre el socket con `top ∪ watch_profile_ids`.
   - Cada mensaje del socket va a `store.apply_message`. Si cambia algo, se re-renderiza con un debounce de 300 ms (un `QTimer` singleShot) para no redibujar en ráfagas.
-  - Orden de las partidas: primero las que tienen un jugador vigilado y después por el mejor rank presente.
+  - Orden de las partidas: primero las que tienen un jugador vigilado y después por el mejor rank presente. El rank de cada jugador sale de `LivePlayer.rank` y, si viene vacío, del mapa del leaderboard.
   - `QTimer` de 30 s para actualizar los tiempos transcurridos.
   - Refresco del top cada `leaderboard_refresh_minutes`. Si cambia el conjunto de ids, `socket.restart(nueva_url)` y `store.clear()`.
   - La cabecera de la Card muestra un punto de estado (`success` si está conectado, `warning` si reconecta, `danger` si está desconectado) y "N en directo".
