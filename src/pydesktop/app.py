@@ -3,28 +3,22 @@
 import argparse
 import logging
 import sys
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QScreen, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow
 
-from .config import load_prefs
+from .config import Settings, load_prefs, save_prefs
+from .core.http import create_http_client
 from .core.logging_setup import setup_logging
+from .ui.main_window import MainWindow
+from .ui.theme.qss import build_stylesheet
 
 LOGGER = logging.getLogger(__name__)
-WINDOW_WIDTH = 800
-WINDOW_HEIGHT = 600
+WINDOW_WIDTH = 1200
+WINDOW_HEIGHT = 800
 MULTIPLICATION_SIGN = "\u00d7"
-
-
-class _MainWindow(QMainWindow):
-    """Ventana vacía inicial con los atajos de la aplicación."""
-
-    def _toggle_full_screen(self) -> None:
-        if self.isFullScreen():
-            self.showNormal()
-        else:
-            self.showFullScreen()
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -40,10 +34,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _toggle_full_screen(window: QMainWindow) -> None:
+    if window.isFullScreen():
+        window.showNormal()
+    else:
+        window.showFullScreen()
+
+
 def _install_shortcuts(window: QMainWindow) -> None:
     fullscreen_shortcut = QShortcut(QKeySequence("F11"), window)
     quit_shortcut = QShortcut(QKeySequence("Ctrl+Q"), window)
-    fullscreen_shortcut.activated.connect(window._toggle_full_screen)
+    fullscreen_shortcut.activated.connect(partial(_toggle_full_screen, window))
     quit_shortcut.activated.connect(window.close)
 
 
@@ -91,19 +92,26 @@ def main(argv: list[str] | None = None) -> int:
         _write_screens(application)
         return 0
 
-    screen = _select_screen(application, arguments.screen, prefs.ui.screen_index)
-    window = _MainWindow()
-    window.setWindowTitle("PyDesktop")
-    window.setScreen(screen)
-    _install_shortcuts(window)
+    settings = Settings()
+    application.setStyleSheet(build_stylesheet(prefs.ui.ui_scale))
+    with create_http_client() as http:
+        screen = _select_screen(application, arguments.screen, prefs.ui.screen_index)
+        window = MainWindow(
+            prefs,
+            settings,
+            http,
+            partial(save_prefs, prefs),
+        )
+        window.setScreen(screen)
+        _install_shortcuts(window)
 
-    if arguments.windowed:
-        window.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
-        frame = window.frameGeometry()
-        frame.moveCenter(screen.availableGeometry().center())
-        window.move(frame.topLeft())
-        window.show()
-    else:
-        window.showFullScreen()
+        if arguments.windowed:
+            window.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
+            frame = window.frameGeometry()
+            frame.moveCenter(screen.availableGeometry().center())
+            window.move(frame.topLeft())
+            window.show()
+        else:
+            window.showFullScreen()
 
-    return application.exec()
+        return application.exec()

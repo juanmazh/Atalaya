@@ -1,0 +1,204 @@
+QWidget {
+    color: $text;
+    font-family: $font_family;
+    font-size: ${font_size_body}px;
+}
+
+QMainWindow,
+QWidget#TopBar {
+    background-color: $bg;
+}
+
+QWidget#Card,
+QFrame#Card {
+    background-color: $surface;
+    border: 1px solid $border;
+    border-radius: ${radius}px;
+}
+
+QWidget#CardHeader {
+    background-color: transparent;
+    border-bottom: 1px solid $border;
+}
+
+QStackedWidget,
+QStackedWidget > QWidget {
+    background-color: transparent;
+}
+
+QLabel[role="heading"] {
+    color: $text;
+    font-size: ${font_size_heading}px;
+    font-weight: 600;
+}
+
+QLabel[role="title"] {
+    color: $text;
+    font-size: ${font_size_title}px;
+    font-weight: 600;
+}
+
+QLabel[role="body"] {
+    color: $text;
+    font-size: ${font_size_body}px;
+}
+
+QLabel[role="muted"] {
+    color: $text_muted;
+    font-size: ${font_size_caption}px;
+}
+
+QLabel[role="display"] {
+    color: $text;
+    font-size: ${font_size_display}px;
+    font-weight: 600;
+}
+
+QLineEdit {
+    background-color: $surface_alt;
+    border: 1px solid $border;
+    border-radius: ${radius}px;
+    color: $text;
+    padding: ${spacing}px;
+}
+
+QLineEdit:focus {
+    border: 1px solid $accent;
+}
+
+QPushButton {
+    background-color: $accent;
+    border: 1px solid $accent;
+    border-radius: ${radius}px;
+    color: $bg;
+    font-weight: 600;
+    padding: ${spacing}px ${spacing}px;
+}
+
+QPushButton:hover {
+    background-color: $text;
+    border-color: $text;
+}
+
+QPushButton:pressed {
+    background-color: $surface_alt;
+    color: $text;
+}
+
+QPushButton[variant="ghost"] {
+    background-color: transparent;
+    border-color: $border;
+    color: $text;
+}
+
+QPushButton[variant="ghost"]:hover {
+    background-color: $surface_alt;
+    border-color: $accent;
+    color: $text;
+}
+
+QPushButton[variant="icon"] {
+    background-color: transparent;
+    border-color: transparent;
+    color: $text_muted;
+    min-width: ${spacing}px;
+    padding: ${spacing}px;
+}
+
+QPushButton[variant="icon"]:hover {
+    background-color: $surface_alt;
+    color: $text;
+}
+
+QListWidget {
+    background-color: $surface_alt;
+    border: 1px solid $border;
+    border-radius: ${radius}px;
+    color: $text;
+    outline: 0;
+}
+
+QListWidget::item {
+    border-bottom: 1px solid $border;
+    padding: ${spacing}px;
+}
+
+QListWidget::item:selected {
+    background-color: $surface;
+    color: $accent;
+}
+
+QScrollBar:vertical {
+    background: $bg;
+    width: 10px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background: $border;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: $text_muted;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical,
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: transparent;
+    height: 0;
+}
+
+QSlider::groove:horizontal {
+    background: $border;
+    height: 4px;
+    border-radius: 2px;
+}
+
+QSlider::sub-page:horizontal {
+    background: $accent;
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background: $text;
+    width: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+
+QTabBar::tab {
+    background: transparent;
+    color: $text_muted;
+    padding: ${spacing}px;
+}
+
+QTabBar::tab:selected {
+    color: $text;
+    border-bottom: 2px solid $accent;
+}
+
+QToolTip {
+    background-color: $surface_alt;
+    border: 1px solid $accent;
+    color: $text;
+    padding: ${spacing}px;
+}
+
+QPushButton#Chip {
+    background-color: $surface_alt;
+    border: 1px solid $border;
+    color: $text_muted;
+    padding: ${spacing}px ${spacing}px;
+    text-align: left;
+}
+
+QPushButton#Chip:checked,
+QPushButton#Chip[checked="true"] {
+    background-color: $surface;
+    border: 1px solid $accent;
+    color: $text;
+}

@@ -1,0 +1,71 @@
+"""Ventana principal de PyDesktop."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QGridLayout, QLabel, QMainWindow, QVBoxLayout, QWidget
+
+from ..config import Prefs, Settings
+from ..core.images import ImageLoader
+from .components.card import Card
+from .top_bar import TopBar
+
+if TYPE_CHECKING:
+    import httpx
+
+GRID_STRETCHES = (4, 3, 3)
+GRID_SPACING = 8
+WINDOW_MARGINS = 8
+PLACEHOLDER_TEXT = "Widget en preparación"
+
+
+class MainWindow(QMainWindow):
+    """Compone la barra superior y las tres tarjetas principales."""
+
+    def __init__(
+        self,
+        prefs: Prefs,
+        settings: Settings,
+        http: httpx.Client,
+        persist_prefs: Callable[[], None],
+    ) -> None:
+        super().__init__()
+        self._prefs = prefs
+        self._settings = settings
+        self._http = http
+        self._persist_prefs = persist_prefs
+        self._images = ImageLoader(http)
+        self._cards: list[Card] = []
+        self.setWindowTitle("PyDesktop")
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        central_widget = QWidget(self)
+        root_layout = QVBoxLayout(central_widget)
+        root_layout.setContentsMargins(
+            WINDOW_MARGINS, WINDOW_MARGINS, WINDOW_MARGINS, WINDOW_MARGINS
+        )
+        root_layout.setSpacing(GRID_SPACING)
+        root_layout.addWidget(TopBar(central_widget))
+
+        grid_layout = QGridLayout()
+        grid_layout.setHorizontalSpacing(GRID_SPACING)
+        grid_layout.setVerticalSpacing(GRID_SPACING)
+        for column, title in enumerate(("Música", "Noticias", "AoE2 en directo")):
+            card = Card(title)
+            card.set_content(self._create_placeholder())
+            grid_layout.addWidget(card, 0, column)
+            grid_layout.setColumnStretch(column, GRID_STRETCHES[column])
+            self._cards.append(card)
+
+        root_layout.addLayout(grid_layout, 1)
+        self.setCentralWidget(central_widget)
+
+    def _create_placeholder(self) -> QLabel:
+        placeholder = QLabel(PLACEHOLDER_TEXT, self)
+        placeholder.setProperty("role", "muted")
+        placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return placeholder
