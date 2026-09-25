@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, Qt, Slot
-from PySide6.QtGui import QBrush, QColor, QFontMetrics, QResizeEvent
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QPushButton,
     QScrollArea,
-    QSizePolicy,
     QSlider,
     QStackedWidget,
     QTabWidget,
@@ -28,6 +27,7 @@ from ....core.workers import run_in_thread
 from ....services.youtube.models import VideoResult
 from ....services.youtube.queue import PlayQueue
 from ....services.youtube.search import YouTubeSearchClient
+from ...components.elided_label import ElidedLabel
 from ...components.state_view import StateView
 from ...theme.tokens import COLORS
 from .player_view import PlayerView
@@ -82,12 +82,8 @@ class MusicWidget(QWidget):
         self._player.setMinimumHeight(PLAYER_MIN_HEIGHT)
         layout.addWidget(self._player, 1)
 
-        self._now_playing_full_text = "Nada reproduciéndose"
-        self._now_playing = QLabel(self._now_playing_full_text, self)
+        self._now_playing = ElidedLabel("Nada reproduciéndose", max_lines=1, parent=self)
         self._now_playing.setProperty("role", "body")
-        self._now_playing.setWordWrap(False)
-        self._now_playing.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        self._now_playing.setToolTip(self._now_playing_full_text)
         layout.addWidget(self._now_playing)
         layout.addLayout(self._build_controls())
 
@@ -100,20 +96,6 @@ class MusicWidget(QWidget):
         self._status_label.setProperty("role", "muted")
         layout.addWidget(self._status_label)
         layout.addWidget(self._build_tabs(), 1)
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        """Recalcula el título reproducido al cambiar el ancho."""
-        super().resizeEvent(event)
-        if hasattr(self, "_now_playing"):
-            self._update_now_playing_text()
-
-    def _update_now_playing_text(self) -> None:
-        width = max(1, self._now_playing.width())
-        metrics = QFontMetrics(self._now_playing.font())
-        self._now_playing.setText(
-            metrics.elidedText(self._now_playing_full_text, Qt.TextElideMode.ElideRight, width)
-        )
-        self._now_playing.setToolTip(self._now_playing_full_text)
 
     def _build_controls(self) -> QHBoxLayout:
         controls = QHBoxLayout()
@@ -259,8 +241,7 @@ class MusicWidget(QWidget):
 
     def _load_current(self, video: VideoResult) -> None:
         self._player.load_video(video.video_id)
-        self._now_playing_full_text = video.title
-        self._update_now_playing_text()
+        self._now_playing.set_full_text(video.title)
         self._status_label.setText("Reproduciendo")
 
     @Slot(bool)

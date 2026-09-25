@@ -93,6 +93,7 @@ Reglas que no se negocian:
   `Qt.ApplicationAttribute.AA_ShareOpenGLContexts` antes de crearla. Se hace en `app.py` y en `tests/conftest.py`.
 - Guarda una referencia a los objetos `Worker` y `QWebSocket` mientras vivan. Si no, el recolector los destruye.
 - Los timers (`QTimer`) se crean con el widget como padre para que mueran con él.
+- **Prohibido llamar a `setText`, `setStyleSheet` o cambiar tamaños dentro de `resizeEvent`.** Si el nuevo contenido cambia el `sizeHint`, el layout vuelve a redimensionar y se entra en una recursión en C++ que acaba en *stack overflow* (ya pasó en la Fase 6). Para textos recortados con "…" usa siempre `ui.components.elided_label.ElidedLabel`, que recorta al pintar.
 
 ## Cómo trabajar con PLAN.md
 

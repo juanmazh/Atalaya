@@ -28,6 +28,8 @@ Todo tiene que leerse a un metro de distancia, así que se usan tipografías gra
 └───────────────────────────┴──────────────────────┴───────────────────────┘
 ```
 
+> **Cambio 2026-09-25:** se elimina la TopBar (título y reloj). Ocupaba altura útil en una pantalla pequeña y la hora ya está en la barra de tareas de Windows. Las tres tarjetas ocupan toda la ventana. Lo que describe la Fase 2 sobre `TopBar` queda obsoleto.
+
 `QGridLayout` con tres columnas y stretch 4:3:3. Cada widget va dentro de un `Card` común (cabecera, cuerpo y estado).
 
 ### Fuentes de datos (decididas)
