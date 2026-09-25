@@ -14,6 +14,7 @@ from ..services.news.aggregator import NewsAggregator
 from ..services.news.google_news import GoogleNewsProvider
 from ..services.youtube.search import YouTubeSearchClient
 from .components.card import Card
+from .theme.tokens import WIDGET_ACCENTS
 from .widgets.music.music_widget import MusicWidget
 from .widgets.news.news_widget import NewsWidget
 
@@ -69,7 +70,11 @@ class MainWindow(QMainWindow):
         grid_layout.setVerticalSpacing(GRID_SPACING)
         for column, title in enumerate(("Música", "Noticias", "AoE2 en directo")):
             if column == 0:
-                card = Card(title)
+                card = Card(
+                    title,
+                    accent=WIDGET_ACCENTS["music"],
+                    icon="music",
+                )
                 card.set_content(
                     MusicWidget(
                         self._music_search,
@@ -85,7 +90,11 @@ class MainWindow(QMainWindow):
                     self._persist_prefs,
                 )
             else:
-                card = Card(title)
+                card = Card(
+                    title,
+                    accent=WIDGET_ACCENTS["aoe2"],
+                    icon="sword",
+                )
                 card.set_content(self._create_placeholder())
             grid_layout.addWidget(card, 0, column)
             grid_layout.setColumnStretch(column, GRID_STRETCHES[column])

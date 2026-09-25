@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -11,11 +12,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..theme.icons import load_icon
+from ..theme.tokens import RADIUS, with_alpha
 from .state_view import StateView
 
+HEADER_HEIGHT = 64
 HEADER_MARGINS = 16
+HEADER_VERTICAL_MARGINS = 8
 BODY_MARGINS = 16
 CONTENT_SPACING = 8
+HEADER_ACCENT_ALPHA = 0.12
+BORDER_RADIUS_ADJUSTMENT = 1
+ICON_SIZE = 20
 LOADING_TEXT = "Cargando\u2026"
 
 
@@ -27,6 +35,9 @@ class Card(QFrame):
         title: str,
         subtitle: str | None = None,
         parent: QWidget | None = None,
+        *,
+        accent: str | None = None,
+        icon: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._content: QWidget | None = None
@@ -35,7 +46,7 @@ class Card(QFrame):
         root_layout = QVBoxLayout(self)
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
-        root_layout.addWidget(self._build_header(title, subtitle))
+        root_layout.addWidget(self._build_header(title, subtitle, accent, icon))
 
         self._stack = QStackedWidget(self)
         self._content_page = QWidget(self._stack)
@@ -53,20 +64,41 @@ class Card(QFrame):
         root_layout.addWidget(self._stack, 1)
         self._stack.setCurrentWidget(self._content_page)
 
-    def _build_header(self, title: str, subtitle: str | None) -> QWidget:
+    def _build_header(
+        self,
+        title: str,
+        subtitle: str | None,
+        accent: str | None,
+        icon: str | None,
+    ) -> QWidget:
         header = QWidget(self)
         header.setObjectName("CardHeader")
+        header.setFixedHeight(HEADER_HEIGHT)
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(
             HEADER_MARGINS,
+            HEADER_VERTICAL_MARGINS,
             HEADER_MARGINS,
-            HEADER_MARGINS,
-            HEADER_MARGINS,
+            HEADER_VERTICAL_MARGINS,
         )
         header_layout.setSpacing(CONTENT_SPACING)
 
         title_label = QLabel(title, header)
         title_label.setProperty("role", "title")
+        title_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        if accent is not None:
+            title_label.setStyleSheet(f"color: {accent};")
+            header.setStyleSheet(
+                "QWidget#CardHeader { "
+                f"background-color: {with_alpha(accent, HEADER_ACCENT_ALPHA)}; "
+                f"border-top-left-radius: {RADIUS - BORDER_RADIUS_ADJUSTMENT}px; "
+                f"border-top-right-radius: {RADIUS - BORDER_RADIUS_ADJUSTMENT}px; "
+                "}"
+            )
+            if icon is not None:
+                icon_label = QLabel(header)
+                icon_label.setPixmap(load_icon(icon, accent, ICON_SIZE, self.devicePixelRatioF()))
+                header_layout.addWidget(icon_label)
         header_layout.addWidget(title_label)
 
         if subtitle is not None:
@@ -76,7 +108,8 @@ class Card(QFrame):
 
         self._header_actions_layout = QHBoxLayout()
         self._header_actions_layout.setContentsMargins(0, 0, 0, 0)
-        header_layout.addLayout(self._header_actions_layout, 1)
+        header_layout.addStretch(1)
+        header_layout.addLayout(self._header_actions_layout)
         return header
 
     def header_actions_layout(self) -> QHBoxLayout:

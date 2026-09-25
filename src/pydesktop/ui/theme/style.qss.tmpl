@@ -169,6 +169,21 @@ QSlider::handle:horizontal {
     border-radius: 7px;
 }
 
+QTabWidget::pane {
+    border: none;
+    background: transparent;
+}
+
+QScrollArea,
+QScrollArea > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+
+QTabBar {
+    background: transparent;
+}
+
 QTabBar::tab {
     background: transparent;
     color: $text_muted;

@@ -51,11 +51,12 @@ Limitaciones asumidas (no son bugs):
 
 ```python
 # src/pydesktop/ui/theme/tokens.py
-COLORS = {
-    "bg": "#0F1115", "surface": "#171A21", "surface_alt": "#1E222B", "border": "#2A2F3A",
-    "text": "#E6E8EE", "text_muted": "#9AA3B2",
-    "accent": "#7C9CFF", "success": "#3DDC97", "warning": "#F5B84C", "danger": "#FF6B6B",
+COLORS = {  # Tema "Medianoche" (cambio 2026-09-25)
+    "bg": "#141826", "surface": "#1C2233", "surface_alt": "#262E44", "border": "#343E5A",
+    "text": "#E8ECF6", "text_muted": "#A3ACC6",
+    "accent": "#8FA8FF", "success": "#7FD8A6", "warning": "#F5C26B", "danger": "#FF8A8A",
 }
+WIDGET_ACCENTS = {"music": "#F28FB0", "news": "#8FA8FF", "aoe2": "#F5C26B"}  # identidad de cada widget
 TOPIC_PALETTE = ["#7C9CFF", "#3DDC97", "#F5B84C", "#FF6B9A", "#4FD1E8", "#B28DFF"]
 FONT_FAMILY = '"Segoe UI Variable Display", "Segoe UI", "Inter", sans-serif'
 FONT_SIZES = {"caption": 13, "body": 15, "title": 18, "heading": 22, "display": 34}  # px, se multiplican por ui_scale
@@ -64,7 +65,7 @@ SPACING = 8  # escala de 8 pt: 8, 16, 24, 32
 ```
 
 El QSS se genera a partir de los tokens (`string.Template`), así que no hay colores escritos a mano en los widgets.
-Tema oscuro, un único color de acento y sin gradientes ni sombras exageradas.
+Tema oscuro azul pizarra. Cada widget tiene su color de identidad (`WIDGET_ACCENTS`) en la cabecera de su Card, con icono SVG de Tabler (`ui/theme/icons/`). Sin gradientes ni sombras exageradas.
 
 ### Configuración
 

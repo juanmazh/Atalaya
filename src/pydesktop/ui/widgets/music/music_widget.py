@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QPoint, Qt, Slot
+from PySide6.QtCore import QPoint, QSize, Qt, Slot
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QFrame,
@@ -29,7 +29,8 @@ from ....services.youtube.queue import PlayQueue
 from ....services.youtube.search import YouTubeSearchClient
 from ...components.elided_label import ElidedLabel
 from ...components.state_view import StateView
-from ...theme.tokens import COLORS
+from ...theme.icons import icon_for
+from ...theme.tokens import COLORS, WIDGET_ACCENTS
 from .player_view import PlayerView
 from .result_item import ResultItem
 
@@ -37,8 +38,14 @@ PLAYER_MIN_HEIGHT = 240
 VOLUME_MIN = 0
 VOLUME_MAX = 100
 CONTROL_SIZE = 44
-PLAY_ICON = "\u25b6"
-PAUSE_ICON = "\u23f8"
+CONTROL_ICON_SIZE = 22
+PREVIOUS_ICON = "player-skip-back"
+PLAY_ICON = "player-play"
+PAUSE_ICON = "player-pause"
+NEXT_ICON = "player-skip-forward"
+PLAYING_STATES = (1, 3)
+PLAYING_STATE = "playing"
+PAUSED_STATE = "paused"
 WIDGET_SPACING = 8
 SEARCH_PLACEHOLDER = "Buscar en YouTube"
 MISSING_KEY_MESSAGE = "Añade PYDESKTOP_YOUTUBE_API_KEY a tu .env"
@@ -100,9 +107,10 @@ class MusicWidget(QWidget):
     def _build_controls(self) -> QHBoxLayout:
         controls = QHBoxLayout()
         controls.setSpacing(WIDGET_SPACING)
-        self._previous_button = self._control_button("\u23ee", "Anterior")
+        self._previous_button = self._control_button(PREVIOUS_ICON, "Anterior")
         self._play_button = self._control_button(PLAY_ICON, "Reproducir")
-        self._next_button = self._control_button("\u23ed", "Siguiente")
+        self._set_play_button_state(PAUSED_STATE)
+        self._next_button = self._control_button(NEXT_ICON, "Siguiente")
         self._previous_button.clicked.connect(self._handle_previous_clicked)
         self._play_button.clicked.connect(self._handle_play_clicked)
         self._next_button.clicked.connect(self._handle_next_clicked)
@@ -117,13 +125,25 @@ class MusicWidget(QWidget):
         controls.addWidget(self._volume_slider)
         return controls
 
-    def _control_button(self, text: str, tooltip: str) -> QPushButton:
-        button = QPushButton(text, self)
+    def _control_button(self, icon: str, tooltip: str) -> QPushButton:
+        button = QPushButton(self)
         button.setProperty("variant", "icon")
         button.setFixedSize(CONTROL_SIZE, CONTROL_SIZE)
-        button.setStyleSheet("font-size: 20px;")
+        button.setIcon(
+            icon_for(icon, WIDGET_ACCENTS["music"], CONTROL_ICON_SIZE, self.devicePixelRatioF())
+        )
+        button.setIconSize(QSize(CONTROL_ICON_SIZE, CONTROL_ICON_SIZE))
         button.setToolTip(tooltip)
+        button.setAccessibleName(tooltip)
         return button
+
+    def _set_play_button_state(self, state: str) -> None:
+        """Actualiza el estado y el icono del botón de reproducción."""
+        self._play_button.setProperty("state", state)
+        icon = PAUSE_ICON if state == PLAYING_STATE else PLAY_ICON
+        self._play_button.setIcon(
+            icon_for(icon, WIDGET_ACCENTS["music"], CONTROL_ICON_SIZE, self.devicePixelRatioF())
+        )
 
     def _build_tabs(self) -> QTabWidget:
         tabs = QTabWidget(self)
@@ -250,7 +270,7 @@ class MusicWidget(QWidget):
 
     @Slot(bool)
     def _handle_play_clicked(self, _checked: bool = False) -> None:
-        if self._play_button.text() == PAUSE_ICON:
+        if self._play_button.property("state") == PLAYING_STATE:
             self._player.pause()
         else:
             self._player.play()
@@ -292,7 +312,8 @@ class MusicWidget(QWidget):
 
     @Slot(int)
     def _on_player_state(self, state: int) -> None:
-        self._play_button.setText(PAUSE_ICON if state in (1, 3) else PLAY_ICON)
+        button_state = PLAYING_STATE if state in PLAYING_STATES else PAUSED_STATE
+        self._set_play_button_state(button_state)
         if state == 0:
             next_video = self._queue.next()
             if next_video is not None:

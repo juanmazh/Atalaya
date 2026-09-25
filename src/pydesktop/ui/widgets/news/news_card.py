@@ -52,7 +52,7 @@ class NewsCard(QFrame):
         self.setObjectName("NewsCard")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet(self._stylesheet(topic.color))
+        self.setStyleSheet(self._stylesheet())
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(*CARD_MARGINS)
@@ -95,13 +95,13 @@ class NewsCard(QFrame):
         text_layout.addLayout(metadata)
         layout.addLayout(text_layout, 1)
 
-    def _stylesheet(self, accent_color: str) -> str:
+    def _stylesheet(self) -> str:
         return (
             f"QFrame#NewsCard {{ background-color: {COLORS['surface']}; "
-            f"border: 1px solid {COLORS['border']}; border-left: 4px solid {accent_color}; "
+            f"border: 1px solid {COLORS['border']}; "
             f"border-radius: {RADIUS}px; }}"
             f"QFrame#NewsCard:hover {{ background-color: {COLORS['surface_alt']}; "
-            f"border-color: {accent_color}; }}"
+            f"border-color: {COLORS['border']}; }}"
         )
 
     @staticmethod

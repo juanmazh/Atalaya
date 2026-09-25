@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -24,13 +24,15 @@ from ....services.news.aggregator import NewsAggregator
 from ....services.news.models import NewsBatch, NewsItem
 from ...components.card import Card
 from ...components.chip import Chip
-from ...theme.tokens import COLORS
+from ...theme.icons import icon_for
+from ...theme.tokens import COLORS, WIDGET_ACCENTS
 from .featured_card import FeaturedCard
 from .news_card import NewsCard, format_relative_time
 from .topics_dialog import TopicsDialog
 
 ALL_FILTER = "__all__"
 BUTTON_SIZE = 40
+BUTTON_ICON_SIZE = 22
 SECONDS_TO_MS = 1000
 MINUTE_SECONDS = 60
 WIDGET_SPACING = 8
@@ -48,7 +50,11 @@ class NewsWidget(Card):
         prefs: Prefs,
         persist_prefs: Callable[[], None],
     ) -> None:
-        super().__init__("Noticias")
+        super().__init__(
+            "Noticias",
+            accent=WIDGET_ACCENTS["news"],
+            icon="news",
+        )
         self._aggregator = aggregator
         self._prefs = prefs
         self._persist_prefs = persist_prefs
@@ -74,8 +80,8 @@ class NewsWidget(Card):
     def _build_header_actions(self) -> None:
         self._last_update_label = QLabel("Sin actualizar", self)
         self._last_update_label.setProperty("role", "muted")
-        self._refresh_button = self._action_button("⟳", "Actualizar ahora")
-        self._settings_button = self._action_button("⚙", "Editar temas")
+        self._refresh_button = self._action_button("refresh", "Actualizar ahora")
+        self._settings_button = self._action_button("settings", "Editar temas")
         self._refresh_button.clicked.connect(self._handle_refresh_clicked)
         self._settings_button.clicked.connect(self._open_topics_dialog)
         actions = self.header_actions_layout()
@@ -83,12 +89,16 @@ class NewsWidget(Card):
         actions.addWidget(self._refresh_button)
         actions.addWidget(self._settings_button)
 
-    def _action_button(self, text: str, tooltip: str) -> QPushButton:
-        button = QPushButton(text, self)
+    def _action_button(self, icon: str, tooltip: str) -> QPushButton:
+        button = QPushButton(self)
         button.setProperty("variant", "icon")
         button.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
+        button.setIcon(
+            icon_for(icon, WIDGET_ACCENTS["news"], BUTTON_ICON_SIZE, self.devicePixelRatioF())
+        )
+        button.setIconSize(QSize(BUTTON_ICON_SIZE, BUTTON_ICON_SIZE))
         button.setToolTip(tooltip)
-        button.setStyleSheet("font-size: 20px;")
+        button.setAccessibleName(tooltip)
         return button
 
     def _build_content(self) -> None:

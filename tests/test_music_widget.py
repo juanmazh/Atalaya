@@ -137,9 +137,11 @@ def test_music_widget_search_play_and_queue(qtbot: QtBot) -> None:
         assert persisted
 
         player.state_changed.emit(1)
-        assert widget._play_button.text() == "⏸"
+        assert widget._play_button.property("state") == "playing"
+        assert not widget._play_button.icon().isNull()
         player.state_changed.emit(2)
-        assert widget._play_button.text() == "▶"
+        assert widget._play_button.property("state") == "paused"
+        assert not widget._play_button.icon().isNull()
 
         player.state_changed.emit(0)
         assert player.loaded == ["first", "second"]

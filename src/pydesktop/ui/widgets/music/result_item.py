@@ -2,18 +2,20 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, Slot
+from PySide6.QtCore import QSize, Qt, Slot
 from PySide6.QtGui import QMouseEvent, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ....core.images import ImageLoader
 from ....services.youtube.models import VideoResult
 from ...components.elided_label import ElidedLabel
-from ...theme.tokens import COLORS
+from ...theme.icons import icon_for
+from ...theme.tokens import COLORS, WIDGET_ACCENTS
 
 THUMBNAIL_WIDTH = 96
 THUMBNAIL_HEIGHT = 54
 ADD_BUTTON_SIZE = 44
+BUTTON_ICON_SIZE = 22
 ITEM_SPACING = 8
 
 
@@ -59,11 +61,15 @@ class ResultItem(QWidget):
         text_layout.addWidget(self._channel)
         layout.addLayout(text_layout, 1)
 
-        self._add_button = QPushButton("\uff0b", self)
+        self._add_button = QPushButton(self)
         self._add_button.setProperty("variant", "icon")
         self._add_button.setFixedSize(ADD_BUTTON_SIZE, ADD_BUTTON_SIZE)
-        self._add_button.setStyleSheet("font-size: 20px;")
+        self._add_button.setIcon(
+            icon_for("plus", WIDGET_ACCENTS["music"], BUTTON_ICON_SIZE, self.devicePixelRatioF())
+        )
+        self._add_button.setIconSize(QSize(BUTTON_ICON_SIZE, BUTTON_ICON_SIZE))
         self._add_button.setToolTip("Añadir a la cola")
+        self._add_button.setAccessibleName("Añadir a la cola")
         self._add_button.setVisible(True)
         self._add_button.clicked.connect(self._handle_add)
         layout.addWidget(self._add_button)
