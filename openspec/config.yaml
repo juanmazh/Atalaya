@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  PyDesktop: dashboard de escritorio en Python 3.12 + PySide6 (Qt Widgets, QtWebEngine) para la pantalla
+  del portátil, en Windows. Tres widgets: Música (YouTube), Noticias (Google News RSS) y AoE2 en directo
+  (aoe2companion). Reglas de código y arquitectura en AGENTS.md; sistema visual en openspec/specs/ui-design.
+  Identificadores en inglés; docstrings, comentarios, textos de UI y artefactos de OpenSpec en español.
+  El objetivo actual del proyecto es mejorar la calidad estética de forma incremental y justificada.
+
+rules:
+  proposal:
+    - Explica el problema visual concreto (qué se ve mal y por qué) antes de la solución.
+    - Incluye una descripción "Antes / Después" de lo que verá el usuario.
+    - Nombra los tokens o componentes afectados; si hace falta un token nuevo, justifícalo.
+    - Incluye una sección "Fuera de alcance".
+  specs:
+    - Los requisitos visuales deben ser verificables (valores, tamaños, estados), nunca "más bonito".
+  tasks:
+    - Incluye siempre una tarea final de verificación manual a pantalla completa en la pantalla del portátil.
+    - Incluye tests automáticos para cualquier regla medible (tamaños, colores, alturas).
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
