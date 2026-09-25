@@ -479,6 +479,13 @@ class LiveMatchStore:
 **Archivos (crear):** `ui/widgets/aoe2/__init__.py`, `ui/widgets/aoe2/live_socket.py`, `ui/widgets/aoe2/match_card.py`, `ui/widgets/aoe2/top_players_list.py`, `ui/widgets/aoe2/aoe2_widget.py`, `tests/test_aoe2_widget.py`.
 **Archivos (modificar):** `ui/main_window.py`.
 
+**Reglas visuales (añadidas tras el cambio de tema, 2026-09-25):**
+- La Card de AoE2 se crea con `accent=WIDGET_ACCENTS["aoe2"]` e `icon="sword"`, igual que las otras dos.
+- Los nombres de jugador, mapas y cualquier texto que pueda desbordar usan `ElidedLabel`. Nada de `setText` en `resizeEvent` (ver AGENTS.md).
+- Los iconos de botones son SVG de `ui/theme/icons/` cargados con `icon_for`. Nunca caracteres Unicode ni emojis como icono.
+- Ningún color hex fuera de `tokens.py`: los colores de jugador (`color_hex`) vienen de los datos y se pueden usar tal cual; el resto sale de `COLORS` y `WIDGET_ACCENTS`.
+- Fondos transparentes en scroll areas y splitters, como en Música y Noticias.
+
 **Contratos:**
 
 - `live_socket.py`: `OngoingMatchesSocket(QObject)` sobre `QWebSocket`.
