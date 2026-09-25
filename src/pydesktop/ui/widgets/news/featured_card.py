@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 from ....config import Topic
 from ....services.news.models import NewsItem
 from ...components.chip import Chip
+from ...components.elided_label import ElidedLabel
 from ...theme.tokens import COLORS, RADIUS
 from .news_card import format_relative_time
 
@@ -75,9 +76,8 @@ class FeaturedCard(QFrame):
         self._topic_chip.setCheckable(False)
         layout.addWidget(self._topic_chip, 0, Qt.AlignmentFlag.AlignLeft)
 
-        self._title = QLabel(self)
+        self._title = ElidedLabel(max_lines=3, parent=self)
         self._title.setProperty("role", "heading")
-        self._title.setWordWrap(True)
         layout.addWidget(self._title, 1)
 
         footer = QHBoxLayout()
@@ -136,7 +136,7 @@ class FeaturedCard(QFrame):
             f"QPushButton#Chip {{ background-color: {COLORS['surface']}; "
             f"border: 1px solid {topic_color}; color: {COLORS['text']}; padding: 6px 10px; }}"
         )
-        self._title.setText(item.title)
+        self._title.set_full_text(item.title)
         self._metadata.setText(
             f"{item.source or 'Fuente desconocida'} · {format_relative_time(item.published, now)}"
         )

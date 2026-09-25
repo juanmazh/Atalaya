@@ -15,6 +15,7 @@ from pytestqt.qtbot import QtBot
 from pydesktop.config import Prefs
 from pydesktop.services.news.models import NewsBatch, NewsItem
 from pydesktop.ui.components.chip import Chip
+from pydesktop.ui.widgets.news.featured_card import FeaturedCard
 from pydesktop.ui.widgets.news.news_card import NewsCard, format_relative_time
 from pydesktop.ui.widgets.news.news_widget import NewsWidget
 from pydesktop.ui.widgets.news.topics_dialog import TopicsDialog
@@ -60,6 +61,20 @@ def _batch(item_count: int = 3) -> NewsBatch:
         errors={},
         fetched_at=datetime.now(UTC),
     )
+
+
+def test_featured_card_keeps_stable_height_for_long_titles(qtbot: QtBot) -> None:
+    """Mantiene la altura de la tarjeta con titulares cortos o muy largos."""
+    card = FeaturedCard()
+    qtbot.addWidget(card)
+    short_item = _item("short", TOPIC_IDS[0]).model_copy(update={"title": "Titular corto"})
+    long_item = _item("long", TOPIC_IDS[0]).model_copy(update={"title": "a" * 300})
+
+    card.set_items([short_item], {})
+    short_height = card.sizeHint().height()
+    card.set_items([long_item], {})
+
+    assert card.sizeHint().height() == short_height
 
 
 @pytest.mark.parametrize(
