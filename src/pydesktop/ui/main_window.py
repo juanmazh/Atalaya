@@ -14,7 +14,6 @@ from ..services.news.aggregator import NewsAggregator
 from ..services.news.google_news import GoogleNewsProvider
 from ..services.youtube.search import YouTubeSearchClient
 from .components.card import Card
-from .top_bar import TopBar
 from .widgets.music.music_widget import MusicWidget
 from .widgets.news.news_widget import NewsWidget
 
@@ -28,7 +27,7 @@ PLACEHOLDER_TEXT = "Widget en preparación"
 
 
 class MainWindow(QMainWindow):
-    """Compone la barra superior y las tres tarjetas principales."""
+    """Compone las tres tarjetas principales."""
 
     def __init__(
         self,
@@ -64,7 +63,6 @@ class MainWindow(QMainWindow):
             WINDOW_MARGINS, WINDOW_MARGINS, WINDOW_MARGINS, WINDOW_MARGINS
         )
         root_layout.setSpacing(GRID_SPACING)
-        root_layout.addWidget(TopBar(central_widget))
 
         grid_layout = QGridLayout()
         grid_layout.setHorizontalSpacing(GRID_SPACING)

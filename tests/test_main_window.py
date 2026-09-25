@@ -3,6 +3,7 @@
 import re
 
 import httpx
+from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
 from pydesktop.config import Prefs, Settings
@@ -33,6 +34,21 @@ def test_main_window_builds_three_cards(qtbot: QtBot) -> None:
 
         assert len(window.findChildren(Card)) == 3
         assert window.centralWidget() is not None
+
+
+def test_main_window_has_no_top_bar(qtbot: QtBot) -> None:
+    """No incluye la barra superior eliminada."""
+    transport = httpx.MockTransport(_mock_response)
+    with httpx.Client(transport=transport) as http:
+        window = MainWindow(
+            Prefs(),
+            Settings(_env_file=None),
+            http,
+            _persist_prefs,
+        )
+        qtbot.addWidget(window)
+
+        assert window.findChildren(QWidget, "TopBar") == []
 
 
 def test_stylesheet_has_no_unresolved_tokens() -> None:
