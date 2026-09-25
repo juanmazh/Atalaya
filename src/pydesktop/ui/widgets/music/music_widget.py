@@ -50,6 +50,9 @@ WIDGET_SPACING = 8
 SEARCH_PLACEHOLDER = "Buscar en YouTube"
 MISSING_KEY_MESSAGE = "Añade PYDESKTOP_YOUTUBE_API_KEY a tu .env"
 EMPTY_RESULTS_MESSAGE = "Busca un artista o una canción"
+SEARCHING_MESSAGE = "Buscando…"
+SEARCH_ERROR_MESSAGE = "No se pudo buscar en YouTube"
+QUOTA_MESSAGE = "La cuota de YouTube se ha agotado"
 QUEUE_TAB_INDEX = 1
 
 
@@ -72,6 +75,8 @@ class MusicWidget(QWidget):
         self._player = player if player is not None else PlayerView()
         self._queue = PlayQueue()
         self._results_items: list[ResultItem] = []
+        self._results_page: QWidget | None = None
+        self._last_query = ""
         self.setObjectName("MusicWidget")
         self._build_ui()
         self._connect_player()
@@ -125,6 +130,7 @@ class MusicWidget(QWidget):
         self._volume_slider.setRange(VOLUME_MIN, VOLUME_MAX)
         self._volume_slider.setToolTip("Volumen")
         self._volume_slider.valueChanged.connect(self._on_volume_changed)
+        self._volume_slider.sliderReleased.connect(self._on_volume_released)
         controls.addWidget(self._volume_slider)
         return controls
 
@@ -177,6 +183,14 @@ class MusicWidget(QWidget):
 
         self._missing_key_view = StateView("!", MISSING_KEY_MESSAGE, self._results_stack)
         self._results_stack.addWidget(self._missing_key_view)
+
+        self._searching_view = StateView("…", SEARCHING_MESSAGE, self._results_stack)
+        self._results_stack.addWidget(self._searching_view)
+
+        self._search_error_view = StateView("!", SEARCH_ERROR_MESSAGE, self._results_stack)
+        self._search_error_view.set_retry_callback(self._retry_search)
+        self._results_stack.addWidget(self._search_error_view)
+        self._results_page = self._empty_view
         results_tab = QWidget(tabs)
         results_layout = QVBoxLayout(results_tab)
         results_layout.setContentsMargins(0, 0, 0, 0)
@@ -212,11 +226,19 @@ class MusicWidget(QWidget):
     def _show_empty_results(self, query: str | None = None) -> None:
         message = EMPTY_RESULTS_MESSAGE if query is None else f"Sin resultados para «{query}»"
         self._empty_label.setText(message)
-        self._results_stack.setCurrentWidget(self._empty_view)
+        self._show_results_page(self._empty_view)
 
     def _show_missing_key(self) -> None:
-        self._results_stack.setCurrentWidget(self._missing_key_view)
+        self._show_results_page(self._missing_key_view)
         self._status_label.setText(MISSING_KEY_MESSAGE)
+
+    def _show_results_page(self, page: QWidget) -> None:
+        """Muestra una página de la pestaña de resultados y la recuerda."""
+        self._results_page = page
+        self._results_stack.setCurrentWidget(page)
+
+    def _restore_results_page(self) -> None:
+        self._results_stack.setCurrentWidget(self._results_page or self._empty_view)
 
     def search(self, query: str) -> None:
         """Ejecuta una búsqueda desde la interfaz."""
@@ -227,8 +249,9 @@ class MusicWidget(QWidget):
         query = self._search_input.text().strip()
         if not query:
             return
-        self._results_stack.setCurrentWidget(self._results_scroll)
-        self._status_label.setText("Buscando…")
+        self._last_query = query
+        self._results_stack.setCurrentWidget(self._searching_view)
+        self._status_label.setText(SEARCHING_MESSAGE)
         run_in_thread(
             self._search.search,
             query,
@@ -236,11 +259,17 @@ class MusicWidget(QWidget):
             on_error=self._handle_search_error,
         )
 
+    @Slot()
+    def _retry_search(self) -> None:
+        """Repite la última búsqueda después de un error."""
+        if self._last_query:
+            self.search(self._last_query)
+
     def _show_results(self, results: object) -> None:
         if not isinstance(results, list) or not all(
             isinstance(result, VideoResult) for result in results
         ):
-            self._status_label.setText("La respuesta de YouTube no es válida")
+            self._show_search_error("La respuesta de YouTube no es válida")
             return
         self._clear_results()
         for video in results:
@@ -248,7 +277,7 @@ class MusicWidget(QWidget):
             self._results_layout.addWidget(item)
             self._results_items.append(item)
         if results:
-            self._results_stack.setCurrentWidget(self._results_scroll)
+            self._show_results_page(self._results_scroll)
             self._status_label.setText(f"{len(results)} resultado(s)")
         else:
             query = self._search_input.text().strip()
@@ -267,9 +296,16 @@ class MusicWidget(QWidget):
         if MISSING_KEY_MESSAGE in message:
             self._show_missing_key()
         elif "cuota" in message.casefold():
-            self._status_label.setText("La cuota de YouTube se ha agotado")
+            self._status_label.setText(QUOTA_MESSAGE)
+            self._restore_results_page()
         else:
-            self._status_label.setText(message)
+            self._show_search_error(message)
+
+    def _show_search_error(self, message: str) -> None:
+        """Muestra el error de búsqueda con su acción de reintento."""
+        detail = f"{SEARCH_ERROR_MESSAGE}: {message}" if message else SEARCH_ERROR_MESSAGE
+        self._search_error_view.set_message(detail)
+        self._results_stack.setCurrentWidget(self._search_error_view)
 
     def play_now(self, video: VideoResult) -> None:
         """Selecciona un vídeo y lo reproduce inmediatamente."""
@@ -356,8 +392,12 @@ class MusicWidget(QWidget):
 
     @Slot(int)
     def _on_volume_changed(self, volume: int) -> None:
-        self._prefs.music.volume = volume
         self._player.set_volume(volume)
+
+    @Slot()
+    def _on_volume_released(self) -> None:
+        """Guarda el volumen en las preferencias al soltar el slider."""
+        self._prefs.music.volume = self._volume_slider.value()
         self._persist_prefs()
 
     def _update_queue_tab(self) -> None:

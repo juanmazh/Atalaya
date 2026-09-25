@@ -5,9 +5,20 @@ from string import Template
 
 from .tokens import COLORS, FONT_FAMILY, FONT_SIZES, RADIUS, SPACING
 
+LOGICAL_DPI = 96
+POINTS_PER_INCH = 72
+MIN_FONT_SIZE_PX = 1
 
-def _scaled_font_size(name: str, ui_scale: float) -> int:
-    return round(FONT_SIZES[name] * ui_scale)
+
+def _scaled_font_size(name: str, ui_scale: float) -> str:
+    """Devuelve el token de tipografía en puntos, que es como los mide Qt.
+
+    Los tokens están en píxeles porque así se lee el tema, pero una fuente
+    expresada en píxeles solo tiene ``pixelSize`` y su ``pointSize`` vale -1.
+    Convertir a puntos mantiene el tamaño visual y da una fuente válida.
+    """
+    pixels = max(MIN_FONT_SIZE_PX, round(FONT_SIZES[name] * ui_scale))
+    return f"{round(pixels * POINTS_PER_INCH / LOGICAL_DPI, 2)}pt"
 
 
 def build_stylesheet(ui_scale: float = 1.0) -> str:

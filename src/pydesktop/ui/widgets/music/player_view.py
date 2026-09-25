@@ -9,10 +9,13 @@ from PySide6.QtWebEngineCore import QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QWidget
 
+from ...theme.tokens import COLORS
 from .player_bridge import PlayerBridge
 
 BASE_URL = "https://pydesktop.local/"
 QWEBCHANNEL_RESOURCE = ":/qtwebchannel/qwebchannel.js"
+QWEBCHANNEL_MARKER = "/*__QWEBCHANNEL_JS__*/"
+BACKGROUND_MARKER = "$player_bg"
 PLAYER_RESOURCE = "player.html"
 VIDEO_RATIO = 9 / 16
 
@@ -54,7 +57,9 @@ class PlayerView(QWebEngineView):
             .joinpath(PLAYER_RESOURCE)
             .read_text(encoding="utf-8")
         )
-        return template.replace("/*__QWEBCHANNEL_JS__*/", _read_qwebchannel_script())
+        return template.replace(QWEBCHANNEL_MARKER, _read_qwebchannel_script()).replace(
+            BACKGROUND_MARKER, COLORS["bg"]
+        )
 
     def hasHeightForWidth(self) -> bool:
         """Mantiene la relación de aspecto 16:9."""

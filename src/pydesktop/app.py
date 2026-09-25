@@ -5,7 +5,7 @@ import logging
 import sys
 from functools import partial
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QCoreApplication, QEvent, Qt, QThreadPool
 from PySide6.QtGui import QKeySequence, QScreen, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow
 
@@ -19,6 +19,7 @@ LOGGER = logging.getLogger(__name__)
 WINDOW_WIDTH = 1200
 WINDOW_HEIGHT = 800
 MULTIPLICATION_SIGN = "\u00d7"
+SHUTDOWN_TIMEOUT_MS = 15_000
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -76,6 +77,19 @@ def _write_screens(application: QApplication) -> None:
         sys.stdout.write(f"{index}: {screen.name()} ({width}{MULTIPLICATION_SIGN}{height})\n")
 
 
+def _shutdown(window: QMainWindow) -> None:
+    """Destruye la ventana en el hilo de interfaz y drena los workers abiertos.
+
+    Sin este orden el cliente HTTP se cerraría con peticiones en vuelo y el
+    reproductor y el socket se destruirían por recuento de referencias.
+    """
+    window.close()
+    window.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    if not QThreadPool.globalInstance().waitForDone(SHUTDOWN_TIMEOUT_MS):
+        LOGGER.warning("Quedaron tareas de red en marcha tras cerrar la ventana")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Inicia PyDesktop y devuelve el código de salida de Qt."""
     arguments = parse_args(argv)
@@ -114,4 +128,6 @@ def main(argv: list[str] | None = None) -> int:
         else:
             window.showFullScreen()
 
-        return application.exec()
+        exit_code = application.exec()
+        _shutdown(window)
+        return exit_code

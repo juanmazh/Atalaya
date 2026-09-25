@@ -12,6 +12,7 @@ from pytestqt.qtbot import QtBot
 from pydesktop.config import Prefs
 from pydesktop.core.images import ImageLoader
 from pydesktop.services.youtube.models import VideoResult
+from pydesktop.services.youtube.search import YouTubeSearchClient
 from pydesktop.ui.widgets.music.music_widget import MusicWidget
 from pydesktop.ui.widgets.music.result_item import ResultItem
 
@@ -154,6 +155,11 @@ def test_music_widget_search_play_and_queue(qtbot: QtBot) -> None:
         assert widget.findChildren(QTabWidget)[0].tabText(1) == "Cola (2)"
 
         widget.findChild(QSlider).setValue(33)
+        assert player.volume == 33
+        assert prefs.music.volume == 60
+        assert not persisted
+
+        widget.findChild(QSlider).sliderReleased.emit()
         assert prefs.music.volume == 33
         assert persisted
 
@@ -166,6 +172,32 @@ def test_music_widget_search_play_and_queue(qtbot: QtBot) -> None:
 
         player.state_changed.emit(0)
         assert player.loaded == ["first", "second"]
+
+
+def test_music_widget_search_error_offers_retry(qtbot: QtBot) -> None:
+    """Un error de búsqueda muestra el estado de error y permite reintentar."""
+    requested_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested_urls.append(str(request.url))
+        return httpx.Response(500, request=request)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        search = YouTubeSearchClient(http, "test-key")
+        widget = MusicWidget(search, ImageLoader(http), Prefs(), lambda: None, _FakePlayer())
+        qtbot.addWidget(widget)
+
+        widget.search("lofi")
+        assert widget._results_stack.currentWidget() is widget._searching_view
+        qtbot.waitUntil(lambda: widget._results_stack.currentWidget() is widget._search_error_view)
+        assert len(requested_urls) == 1
+
+        retry_button = widget._search_error_view.findChild(QPushButton, "RetryButton")
+        assert retry_button is not None
+        widget.show()
+
+        QTest.mouseClick(retry_button, Qt.MouseButton.LeftButton)
+        qtbot.waitUntil(lambda: len(requested_urls) == 2)
 
 
 def test_music_widget_queue_click_plays_index(qtbot: QtBot) -> None:
