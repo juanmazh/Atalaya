@@ -49,6 +49,7 @@ PAUSED_STATE = "paused"
 WIDGET_SPACING = 8
 SEARCH_PLACEHOLDER = "Buscar en YouTube"
 MISSING_KEY_MESSAGE = "Añade PYDESKTOP_YOUTUBE_API_KEY a tu .env"
+EMPTY_RESULTS_MESSAGE = "Busca un artista o una canción"
 QUEUE_TAB_INDEX = 1
 
 
@@ -80,6 +81,8 @@ class MusicWidget(QWidget):
         self._player.set_volume(self._prefs.music.volume)
         if not self._has_api_key():
             self._show_missing_key()
+        else:
+            self._show_empty_results()
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -160,6 +163,18 @@ class MusicWidget(QWidget):
         self._results_scroll.setWidget(self._results_container)
         self._results_stack.addWidget(self._results_scroll)
 
+        self._empty_view = QWidget(self._results_stack)
+        empty_layout = QVBoxLayout(self._empty_view)
+        empty_layout.setContentsMargins(0, 0, 0, 0)
+        empty_layout.addStretch()
+        self._empty_label = QLabel(EMPTY_RESULTS_MESSAGE, self._empty_view)
+        self._empty_label.setProperty("role", "muted")
+        self._empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty_label.setWordWrap(True)
+        empty_layout.addWidget(self._empty_label)
+        empty_layout.addStretch()
+        self._results_stack.addWidget(self._empty_view)
+
         self._missing_key_view = StateView("!", MISSING_KEY_MESSAGE, self._results_stack)
         self._results_stack.addWidget(self._missing_key_view)
         results_tab = QWidget(tabs)
@@ -194,6 +209,11 @@ class MusicWidget(QWidget):
             return True
         return bool(getattr(self._search, "_api_key", None))
 
+    def _show_empty_results(self, query: str | None = None) -> None:
+        message = EMPTY_RESULTS_MESSAGE if query is None else f"Sin resultados para «{query}»"
+        self._empty_label.setText(message)
+        self._results_stack.setCurrentWidget(self._empty_view)
+
     def _show_missing_key(self) -> None:
         self._results_stack.setCurrentWidget(self._missing_key_view)
         self._status_label.setText(MISSING_KEY_MESSAGE)
@@ -227,10 +247,13 @@ class MusicWidget(QWidget):
             item = ResultItem(video, self._images, self.play_now, self.add_to_queue)
             self._results_layout.addWidget(item)
             self._results_items.append(item)
-        if not results:
-            self._results_layout.addWidget(QLabel("No se encontraron vídeos", self))
-        self._results_stack.setCurrentWidget(self._results_scroll)
-        self._status_label.setText(f"{len(results)} resultado(s)")
+        if results:
+            self._results_stack.setCurrentWidget(self._results_scroll)
+            self._status_label.setText(f"{len(results)} resultado(s)")
+        else:
+            query = self._search_input.text().strip()
+            self._show_empty_results(query)
+            self._status_label.setText("Sin resultados")
 
     def _clear_results(self) -> None:
         while self._results_layout.count():

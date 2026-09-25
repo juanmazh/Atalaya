@@ -6,7 +6,7 @@ import httpx
 from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QListWidget, QPushButton, QSlider, QTabWidget, QWidget
+from PySide6.QtWidgets import QLabel, QListWidget, QPushButton, QSlider, QTabWidget, QWidget
 from pytestqt.qtbot import QtBot
 
 from pydesktop.config import Prefs
@@ -63,6 +63,27 @@ def _video(video_id: str) -> VideoResult:
         channel="Canal",
         thumbnail_url=None,
     )
+
+
+def test_music_widget_shows_initial_empty_message(qtbot: QtBot) -> None:
+    """Muestra el estado inicial centrado antes de buscar."""
+    transport = httpx.MockTransport(lambda request: httpx.Response(200))
+    with httpx.Client(transport=transport) as http:
+        widget = MusicWidget(
+            _FakeSearch([]),
+            ImageLoader(http),
+            Prefs(),
+            lambda: None,
+            _FakePlayer(),
+        )
+        qtbot.addWidget(widget)
+
+        message = "Busca un artista o una canción"
+        labels = [label for label in widget.findChildren(QLabel) if label.text() == message]
+        assert len(labels) == 1
+        assert labels[0].property("role") == "muted"
+        assert labels[0].alignment() == Qt.AlignmentFlag.AlignCenter
+        assert widget._results_stack.currentWidget() is widget._empty_view
 
 
 def test_result_item_click_behavior(qtbot: QtBot) -> None:

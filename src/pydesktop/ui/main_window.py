@@ -5,26 +5,26 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QLabel, QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QMainWindow, QVBoxLayout, QWidget
 
 from ..config import Prefs, Settings
 from ..core.images import ImageLoader
+from ..services.aoe2.client import Aoe2CompanionClient
 from ..services.news.aggregator import NewsAggregator
 from ..services.news.google_news import GoogleNewsProvider
 from ..services.youtube.search import YouTubeSearchClient
 from .components.card import Card
 from .theme.tokens import WIDGET_ACCENTS
+from .widgets.aoe2.aoe2_widget import Aoe2Widget
 from .widgets.music.music_widget import MusicWidget
 from .widgets.news.news_widget import NewsWidget
 
 if TYPE_CHECKING:
     import httpx
 
-GRID_STRETCHES = (4, 3, 3)
+GRID_STRETCHES = (3, 3, 4)
 GRID_SPACING = 8
 WINDOW_MARGINS = 8
-PLACEHOLDER_TEXT = "Widget en preparación"
 
 
 class MainWindow(QMainWindow):
@@ -53,6 +53,7 @@ class MainWindow(QMainWindow):
             GoogleNewsProvider(self._http),
             max_items=self._prefs.news.max_items,
         )
+        self._aoe2_client = Aoe2CompanionClient(self._http)
         self._cards: list[Card] = []
         self.setWindowTitle("PyDesktop")
         self._build_ui()
@@ -90,21 +91,13 @@ class MainWindow(QMainWindow):
                     self._persist_prefs,
                 )
             else:
-                card = Card(
-                    title,
-                    accent=WIDGET_ACCENTS["aoe2"],
-                    icon="sword",
+                card = Aoe2Widget(
+                    self._aoe2_client,
+                    self._prefs,
                 )
-                card.set_content(self._create_placeholder())
             grid_layout.addWidget(card, 0, column)
             grid_layout.setColumnStretch(column, GRID_STRETCHES[column])
             self._cards.append(card)
 
         root_layout.addLayout(grid_layout, 1)
         self.setCentralWidget(central_widget)
-
-    def _create_placeholder(self) -> QLabel:
-        placeholder = QLabel(PLACEHOLDER_TEXT, self)
-        placeholder.setProperty("role", "muted")
-        placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        return placeholder

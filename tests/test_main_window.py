@@ -3,7 +3,7 @@
 import re
 
 import httpx
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QGridLayout, QWidget
 from pytestqt.qtbot import QtBot
 
 from pydesktop.config import Prefs, Settings
@@ -34,6 +34,11 @@ def test_main_window_builds_three_cards(qtbot: QtBot) -> None:
 
         assert len(window.findChildren(Card)) == 3
         assert window.centralWidget() is not None
+        root_layout = window.centralWidget().layout()
+        assert root_layout is not None
+        grid_layout = root_layout.itemAt(0).layout()
+        assert isinstance(grid_layout, QGridLayout)
+        assert tuple(grid_layout.columnStretch(column) for column in range(3)) == (3, 3, 4)
 
 
 def test_main_window_has_no_top_bar(qtbot: QtBot) -> None:

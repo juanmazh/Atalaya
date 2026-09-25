@@ -28,6 +28,8 @@ Todo tiene que leerse a un metro de distancia, así que se usan tipografías gra
 └───────────────────────────┴──────────────────────┴───────────────────────┘
 ```
 
+> **Cambio 2026-09-25 (2):** el reparto de columnas pasa de 4:3:3 a **3:3:4** (Música, Noticias, AoE2): AoE2 es el widget con más datos y Música tenía espacio vacío. En `MatchCard` cada jugador va en su propia fila (color, nombre, #rank, ELO, civilización) y los equipos se apilan en vertical separados por "vs".
+>
 > **Cambio 2026-09-25:** se elimina la TopBar (título y reloj). Ocupaba altura útil en una pantalla pequeña y la hora ya está en la barra de tareas de Windows. Las tres tarjetas ocupan toda la ventana. Lo que describe la Fase 2 sobre `TopBar` queda obsoleto.
 
 `QGridLayout` con tres columnas y stretch 4:3:3. Cada widget va dentro de un `Card` común (cabecera, cuerpo y estado).
@@ -524,6 +526,11 @@ class LiveMatchStore:
 - `README.md` (en español): qué es, captura (hueco reservado), requisitos (Windows, `uv`), instalación, cómo conseguir la API key de YouTube (Google Cloud Console → crear proyecto → habilitar "YouTube Data API v3" → Credenciales → Clave de API → restringirla a esa API → pegarla en `.env`), cómo elegir la pantalla (`--list-screens` y `prefs.ui.screen_index`), dónde está `prefs.json`, cómo arrancar con Windows (acceso directo a `run.bat` en `shell:startup`), atajos (F11, Ctrl+Q) y créditos de las fuentes de datos (aoe2companion, Google News, YouTube).
 - Revisión de consistencia: todas las cards usan `show_loading` y `show_error`; ningún texto de la UI está en inglés; no queda ningún `print` fuera de `scripts/`; no hay colores hex fuera de `tokens.py`.
 - Comprobar que el cierre de la app es limpio (sin warnings de QtWebEngine ni sockets abiertos en el log).
+- **Pendientes acumulados durante el desarrollo:**
+  - Volumen de música: guardar en `prefs.json` solo al soltar el slider (`sliderReleased`), no en cada paso de `valueChanged` (el reproductor sí se actualiza en cada paso).
+  - Eliminar cualquier `setStyleSheet("font-size: ...")` suelto que quede en widgets: los tamaños salen del QSS por `role`.
+  - Localizar y eliminar el aviso `QFont::setPointSize: Point size <= 0 (-1)` que aparece al arrancar (algo copia una fuente cuyo tamaño viene en píxeles desde el QSS y llama a `setPointSize`; usar `setPixelSize` o no tocar la fuente).
+  - README: mencionar la licencia MIT de los iconos de Tabler (`ui/theme/icons/LICENSE-tabler.txt`) en los créditos.
 
 **Aceptación:** criterio mínimo en verde. `run.bat` abre la app a pantalla completa en la pantalla configurada.
 
