@@ -92,12 +92,19 @@ def _default_watch_profile_ids() -> list[int]:
 
 
 class Aoe2Prefs(BaseModel):
-    """Preferencias del widget de Age of Empires 2."""
+    """Preferencias del widget de Age of Empires 2.
+
+    ``country_filter`` es el ámbito de la clasificación vigilada: ``None`` para la
+    mundial y un código ISO en minúsculas para la de un país. Es un ``str`` y no un
+    ``Literal`` a propósito: un valor desconocido escrito a mano en ``prefs.json``
+    debe arrancar en Global, no invalidar el archivo entero.
+    """
 
     leaderboard_id: str = "rm_1v1"
     top_n: int = 250
     language: str = "es"
     leaderboard_refresh_minutes: int = 15
+    country_filter: str | None = None
     watch_profile_ids: list[int] = Field(default_factory=_default_watch_profile_ids)
 
 

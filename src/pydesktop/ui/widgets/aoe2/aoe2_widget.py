@@ -1,10 +1,12 @@
 """Widget de partidas y clasificación de Age of Empires II."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from PySide6.QtCore import Qt, QTimer, Slot
 from PySide6.QtGui import QCloseEvent, QShowEvent
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QFrame,
     QLabel,
     QScrollArea,
@@ -15,29 +17,35 @@ from PySide6.QtWidgets import (
 
 from ....config import Prefs
 from ....core.workers import Worker, run_in_thread
-from ....services.aoe2.client import Aoe2CompanionClient
+from ....services.aoe2.client import SPAIN_COUNTRY, Aoe2CompanionClient
 from ....services.aoe2.live_store import LiveMatchStore
 from ....services.aoe2.models import LeaderboardPlayer, LiveMatch
 from ....services.aoe2.urls import build_ongoing_socket_url
 from ...components.card import Card
-from ...theme.tokens import COLORS, SPACING, WIDGET_ACCENTS
+from ...components.chip import Chip
+from ...theme.sheets import dot_sheet
+from ...theme.tokens import COLORS, DOT_MEDIUM, SPACE_XS, SPLITTER_THICKNESS, WIDGET_ACCENTS
 from .live_socket import OngoingMatchesSocket
 from .match_card import MatchCard
+from .ranks import active_scope
 from .top_players_list import TopPlayersList
 
 SECONDS_TO_MS = 1_000
 MINUTE_SECONDS = 60
 DEBOUNCE_MS = 300
 ELAPSED_INTERVAL_MS = 30 * SECONDS_TO_MS
-STATUS_DOT_SIZE = 12
+STATUS_DOT_NAME = "Aoe2SocketStatus"
+STATUS_DOT_SIZE = DOT_MEDIUM
+SCROLL_CONTENT_NAME = "ScrollAreaContent"
 SPLITTER_TOP_SIZE = 600
 SPLITTER_BOTTOM_SIZE = 400
 SPLITTER_TOP_STRETCH = 3
 SPLITTER_BOTTOM_STRETCH = 2
+SCOPE_SPACING = SPACE_XS
+SCOPE_OPTIONS = (("Global", None), ("España", SPAIN_COUNTRY))
 NO_RANK = 1 << 30
 LOADING_MESSAGE = "Actualizando clasificación…"
 INVALID_PLAYERS_MESSAGE = "La clasificación de AoE2 no es válida."
-SPLITTER_STYLESHEET = "QSplitter, QSplitter::handle { background: transparent; }"
 STATUS_COLORS = {
     "connecting": COLORS["warning"],
     "connected": COLORS["success"],
@@ -59,6 +67,7 @@ class Aoe2Widget(Card):
         self,
         client: Aoe2CompanionClient,
         prefs: Prefs,
+        persist_prefs: Callable[[], None],
         socket: OngoingMatchesSocket | None = None,
     ) -> None:
         super().__init__(
@@ -68,10 +77,12 @@ class Aoe2Widget(Card):
         )
         self._client = client
         self._prefs = prefs
+        self._persist_prefs = persist_prefs
         self._socket = socket if socket is not None else OngoingMatchesSocket(self)
         self._store = LiveMatchStore()
         self._players: list[LeaderboardPlayer] = []
         self._rank_by_profile: dict[int, int] = {}
+        self._rank_country_by_profile: dict[int, int] = {}
         self._watch_profile_ids = set(prefs.aoe2.watch_profile_ids)
         self._subscribed_profile_ids: set[int] = set()
         self._socket_started = False
@@ -89,20 +100,70 @@ class Aoe2Widget(Card):
         self._set_socket_status("disconnected")
         self.show_loading(LOADING_MESSAGE)
 
+    @property
+    def _scope_country(self) -> str | None:
+        """País vigilado, o ``None`` en el ámbito mundial."""
+        return active_scope(self._prefs.aoe2.country_filter)
+
     def _build_header_actions(self) -> None:
+        self._scope_group, self._scope_chips = self._build_scope_selector()
         self._status_dot = QLabel(self)
-        self._status_dot.setObjectName("Aoe2SocketStatus")
+        self._status_dot.setObjectName(STATUS_DOT_NAME)
         self._status_dot.setFixedSize(STATUS_DOT_SIZE, STATUS_DOT_SIZE)
         self._live_count_label = QLabel("0 en directo", self)
         self._live_count_label.setProperty("role", "body")
         actions = self.header_actions_layout()
+        for chip in self._scope_chips:
+            actions.addWidget(chip)
+        actions.addSpacing(SCOPE_SPACING)
         actions.addWidget(self._status_dot)
         actions.addWidget(self._live_count_label)
+
+    def _build_scope_selector(self) -> tuple[QButtonGroup, list[Chip]]:
+        """Construye el selector de dos segmentos con el ámbito guardado marcado."""
+        group = QButtonGroup(self)
+        group.setExclusive(True)
+        chips: list[Chip] = []
+        for label, country in SCOPE_OPTIONS:
+            chip = Chip(label, None, self)
+            chip.setProperty("scope", country or "")
+            group.addButton(chip)
+            chips.append(chip)
+        segment_width = max(chip.sizeHint().width() for chip in chips)
+        for chip in chips:
+            chip.setFixedWidth(segment_width)
+            chip.clicked.connect(self._handle_scope_clicked)
+        active = active_scope(self._prefs.aoe2.country_filter)
+        for chip, (_, country) in zip(chips, SCOPE_OPTIONS, strict=True):
+            chip.setChecked(country == active)
+        return group, chips
+
+    def _set_scope_enabled(self, enabled: bool) -> None:
+        """Attenúa el selector mientras el widget está descargando."""
+        for chip in self._scope_chips:
+            chip.setEnabled(enabled)
+
+    def _handle_scope_clicked(self, _checked: bool = False) -> None:
+        """Guarda el ámbito elegido y descarga la clasificación de ese ámbito.
+
+        Pulsar el segmento que ya está activo no hace nada: el guardián de
+        ``refresh`` descartaría la descarga en silencio y el usuario no sabría
+        por qué no pasa nada.
+        """
+        chip = self.sender()
+        if chip not in self._scope_chips:
+            return
+        country = str(chip.property("scope")) or None
+        if country == active_scope(self._prefs.aoe2.country_filter):
+            return
+        self._prefs.aoe2.country_filter = country
+        self._persist_prefs()
+        self.refresh()
 
     def _build_content(self) -> None:
         self._splitter = QSplitter(Qt.Orientation.Vertical, self)
         self._splitter.setChildrenCollapsible(False)
-        self._splitter.setStyleSheet(SPLITTER_STYLESHEET)
+        self._splitter.setHandleWidth(SPLITTER_THICKNESS)
 
         self._matches_scroll = QScrollArea(self._splitter)
         self._matches_scroll.setWidgetResizable(True)
@@ -110,9 +171,10 @@ class Aoe2Widget(Card):
         self._matches_scroll.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self._matches_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._matches_container = QWidget(self._matches_scroll)
+        self._matches_container.setObjectName(SCROLL_CONTENT_NAME)
         self._matches_layout = QVBoxLayout(self._matches_container)
         self._matches_layout.setContentsMargins(0, 0, 0, 0)
-        self._matches_layout.setSpacing(SPACING)
+        self._matches_layout.setSpacing(SPACE_XS)
         self._matches_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self._matches_scroll.setWidget(self._matches_container)
 
@@ -155,10 +217,12 @@ class Aoe2Widget(Card):
         self._loading = True
         self._started = True
         self.show_loading(LOADING_MESSAGE)
+        self._set_scope_enabled(False)
         self._worker = run_in_thread(
             self._client.fetch_top_players,
             self._prefs.aoe2.leaderboard_id,
             self._prefs.aoe2.top_n,
+            self._scope_country,
             on_success=self._handle_players,
             on_error=self._handle_players_error,
         )
@@ -175,7 +239,12 @@ class Aoe2Widget(Card):
 
         self._players = list(result)
         self._rank_by_profile = {player.profile_id: player.rank for player in self._players}
-        self._top_players.set_players(self._players)
+        self._rank_country_by_profile = {
+            player.profile_id: player.rank_country
+            for player in self._players
+            if player.rank_country is not None
+        }
+        self._top_players.set_players(self._players, scope_country=self._scope_country)
         self._update_subscribed_profiles()
         self.show_content()
         self._render_matches()
@@ -189,6 +258,7 @@ class Aoe2Widget(Card):
     def _finish_loading(self) -> None:
         self._worker = None
         self._loading = False
+        self._set_scope_enabled(True)
 
     def _update_subscribed_profiles(self) -> None:
         profile_ids = {player.profile_id for player in self._players} | self._watch_profile_ids
@@ -220,10 +290,7 @@ class Aoe2Widget(Card):
     def _set_socket_status(self, status: str) -> None:
         color = STATUS_COLORS.get(status, COLORS["danger"])
         tooltip = STATUS_TOOLTIPS.get(status, STATUS_TOOLTIPS["disconnected"])
-        self._status_dot.setStyleSheet(
-            f"QLabel#Aoe2SocketStatus {{ background-color: {color}; "
-            f"border-radius: {STATUS_DOT_SIZE // 2}px; }}"
-        )
+        self._status_dot.setStyleSheet(dot_sheet(STATUS_DOT_NAME, color, STATUS_DOT_SIZE))
         self._status_dot.setToolTip(tooltip)
         self._status_dot.setAccessibleName(tooltip)
 
@@ -238,6 +305,8 @@ class Aoe2Widget(Card):
                 self._watch_profile_ids,
                 now,
                 self._matches_container,
+                rank_country_by_profile=self._rank_country_by_profile,
+                scope_country=self._scope_country,
             )
             self._matches_layout.addWidget(card)
             self._match_cards.append(card)

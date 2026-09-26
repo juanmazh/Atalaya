@@ -13,3 +13,18 @@ El WebSocket entrega una lista de eventos y usa camelCase: `matchId`, `profileId
 ## 2026-09-24 — Variante del reproductor de YouTube
 
 La variante A es la seleccionada: con el vídeo `n61ULEU7CO0` emitió `onReady` y pasó a `onStateChange 1`. El vídeo por defecto `jfKfPfyJRdk` devolvió error 150, ya contemplado como incrustación no permitida. La variante B no se necesita con esta estrategia; queda confirmar el audio manualmente.
+
+## 2026-09-25 — Tamaño de control de 48 px en vez de 44
+
+El requisito de objetivos táctiles fija un suelo de 44 × 44 px, pero 44 no es múltiplo de 8 y la app tenía tres tamaños distintos en controles contiguos: 44 en los controles de Música, 40 en los botones de cabecera de Noticias y unos 38 en los botones de texto como "Reintentar", cuyo alto sale del `padding` de la plantilla y no de ninguna constante. Se adopta `CONTROL_LARGE = 48` como único tamaño de control: cumple el suelo de 44 sin tocar el texto del requisito, cabe exacto en la cabecera de 64 px (`8 + 48 + 8 = 64`) y cierra la escala de 8 sin excepciones. Se mantiene 44 solo como suelo declarado para los tests, no como valor de layout. Los botones de texto alcanzan los 48 px con una regla global de altura mínima en el QSS y no con una constante por widget, para que los que se añadan después queden cubiertos solos.
+
+## 2026-09-25 — `min-height` del QSS se calcula, no se escribe a mano
+
+En Qt el modelo de caja de las hojas de estilo es `content + padding + border`, así que el `min-height` de un `QPushButton` con `padding: 8px` y `border: 1px` vale el alto total menos 18. Poner `min-height: 48px` daría botones de 66 px. El valor correcto sale de un helper en `ui/theme/qss.py` (`_min_height`) que resta el padding y el borde a partir del token, y no de un literal en la plantilla: un 30 escrito a mano parece un error y alguien lo "arreglaría" a 48. La razón se deja escrita en un comentario de la plantilla porque el número no se explica solo.
+
+## 2026-09-25 — `country=es` en el leaderboard de AoE2 es un parámetro sin documentar
+
+`GET /api/leaderboards/rm_1v1?country=es&page=1&per_page=5` devuelve cinco jugadores y los cinco traen `country: "es"` y `rankCountry` 1, 2, 3, 4 y 5: el parámetro filtra y el valor esperado es el código ISO en minúsculas, no en mayúsculas. Con `per_page=100` en las páginas 1, 2 y 3 salen 300 jugadores, todos `es`, con `rank` y `rankCountry` continuos del 1 al 300, así que el top de 250 en modo España cuesta las mismas tres peticiones que el mundial. El ranking español tiene 2078 jugadores (`total` en la respuesta), de sobra para 250.
+
+El proveedor no documenta el parámetro, así que la decisión queda anotada aquí y no solo en el código: si algún día la API deja de filtrar en silencio, el síntoma es una lista de "ES #1" que nadie reconoce, y la comprobación para repetir es una petición real a la misma URL. En el ámbito mundial el parámetro no se envía en absoluto, para que la petición sea idéntica a la que ya se hacía.
+

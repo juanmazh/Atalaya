@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from pydesktop.services.aoe2.live_store import LiveMatchStore
+from pydesktop.services.aoe2.models import LivePlayer
 from pydesktop.services.aoe2.urls import (
     build_ongoing_socket_url,
     match_url,
@@ -43,6 +44,15 @@ def test_apply_real_ongoing_fixture() -> None:
     assert first_match.players[0].civ_name == "Muiscas"
     assert first_match.players[0].rank == 122
     assert 10266593 in store.playing_profile_ids()
+
+
+def test_live_player_keeps_the_national_rank_of_the_fixture() -> None:
+    """El evento en vivo trae el puesto nacional del jugador junto al mundial."""
+    events = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    player = LivePlayer.model_validate(events[0]["data"]["players"][0])
+
+    assert player.rank == 122
+    assert player.rank_country == 5
 
 
 def test_store_adds_updates_and_removes_matches() -> None:

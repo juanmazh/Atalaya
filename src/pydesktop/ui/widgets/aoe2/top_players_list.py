@@ -17,15 +17,22 @@ from PySide6.QtWidgets import (
 from ....services.aoe2.models import LeaderboardPlayer
 from ....services.aoe2.urls import player_url
 from ...components.elided_label import ElidedLabel
-from ...theme.tokens import COLORS, SPACING
+from ...theme.sheets import fill_sheet
+from ...theme.tokens import COLORS, DOT_SMALL, SPACE_2XS, SPACE_XS
+from .ranks import belongs_to_scope, format_rank
 
-ROW_HEIGHT = 42
-ROW_HORIZONTAL_MARGIN = SPACING
-ROW_VERTICAL_MARGIN = 4
-RANK_WIDTH = 46
-RATING_WIDTH = 58
-COUNTRY_WIDTH = 40
-DOT_SIZE = 10
+ROW_OBJECT_NAME = "TopPlayerRow"
+PLAYING_DOT_NAME = "PlayingDot"
+TOP_PLAYERS_LIST_NAME = "TopPlayersListWidget"
+RANK_SAMPLE_TEXT = "#250"
+NATIONAL_RANK_SAMPLE_TEXT = "ES #250"
+RATING_SAMPLE_TEXT = "3000"
+ROW_HEIGHT = 6 * SPACE_XS
+ROW_HORIZONTAL_MARGIN = SPACE_XS
+ROW_VERTICAL_MARGIN = SPACE_2XS
+COUNTRY_WIDTH = 5 * SPACE_XS
+COLUMN_PADDING = 2 * SPACE_XS
+DOT_SIZE = DOT_SMALL
 UNKNOWN_COUNTRY = "—"
 PLAYING_TOOLTIP = "Jugando"
 
@@ -37,11 +44,12 @@ class _PlayerRow(QWidget):
         self,
         player: LeaderboardPlayer,
         is_playing: bool,
+        scope_country: str | None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.player = player
-        self.setObjectName("TopPlayerRow")
+        self.setObjectName(ROW_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.setFixedHeight(ROW_HEIGHT)
 
@@ -52,11 +60,16 @@ class _PlayerRow(QWidget):
             ROW_HORIZONTAL_MARGIN,
             ROW_VERTICAL_MARGIN,
         )
-        layout.setSpacing(SPACING)
+        layout.setSpacing(SPACE_XS)
 
-        rank_label = ElidedLabel(f"#{player.rank}", max_lines=1, parent=self)
+        rank_sample = NATIONAL_RANK_SAMPLE_TEXT if scope_country else RANK_SAMPLE_TEXT
+        rank_label = ElidedLabel(
+            format_rank(_display_rank(player, scope_country), national=bool(scope_country)),
+            max_lines=1,
+            parent=self,
+        )
         rank_label.setProperty("role", "muted")
-        rank_label.setFixedWidth(RANK_WIDTH)
+        rank_label.setFixedWidth(_column_width(rank_label, rank_sample))
         rank_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(rank_label)
 
@@ -66,7 +79,7 @@ class _PlayerRow(QWidget):
 
         rating_label = ElidedLabel(str(player.rating), max_lines=1, parent=self)
         rating_label.setProperty("role", "muted")
-        rating_label.setFixedWidth(RATING_WIDTH)
+        rating_label.setFixedWidth(_column_width(rating_label, RATING_SAMPLE_TEXT))
         rating_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(rating_label)
 
@@ -78,16 +91,34 @@ class _PlayerRow(QWidget):
         layout.addWidget(country_label)
 
         self.playing_dot = QFrame(self)
-        self.playing_dot.setObjectName("PlayingDot")
+        self.playing_dot.setObjectName(PLAYING_DOT_NAME)
+        self.playing_dot.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.playing_dot.setFixedSize(DOT_SIZE, DOT_SIZE)
         if is_playing:
-            self.playing_dot.setStyleSheet(
-                f"QFrame#PlayingDot {{ background-color: {COLORS['success']}; "
-                f"border-radius: {DOT_SIZE // 2}px; }}"
-            )
+            self.playing_dot.setStyleSheet(fill_sheet(PLAYING_DOT_NAME, COLORS["success"]))
             self.playing_dot.setToolTip(PLAYING_TOOLTIP)
             self.playing_dot.setAccessibleName(PLAYING_TOOLTIP)
         layout.addWidget(self.playing_dot)
+
+
+def _display_rank(player: LeaderboardPlayer, scope_country: str | None) -> int | None:
+    """Puesto del jugador en el ámbito en el que se descargó la lista.
+
+    En el ámbito de un país cae al puesto mundial cuando el jugador no es de ese
+    país o su puesto nacional no se conoce.
+    """
+    if belongs_to_scope(player.country, scope_country) and player.rank_country is not None:
+        return player.rank_country
+    return player.rank
+
+
+def _column_width(label: ElidedLabel, sample: str) -> int:
+    """Ancho de una columna alineada, medido del texto de ejemplo más largo.
+
+    Igual que en ``MatchCard``: un ancho fijo escrito a mano se descuadra en
+    cuanto cambia la tipografía o la escala de la interfaz.
+    """
+    return label.fontMetrics().horizontalAdvance(sample) + COLUMN_PADDING
 
 
 class TopPlayersList(QWidget):
@@ -97,6 +128,7 @@ class TopPlayersList(QWidget):
         super().__init__(parent)
         self._players: list[LeaderboardPlayer] = []
         self._playing_profile_ids: set[int] = set()
+        self._scope_country: str | None = None
         self._rows: list[_PlayerRow] = []
         self._build_ui()
         self._render_players()
@@ -105,11 +137,11 @@ class TopPlayersList(QWidget):
         """Construye el filtro, el contador y la lista."""
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(SPACING)
+        layout.setSpacing(SPACE_XS)
 
         controls = QHBoxLayout()
         controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(SPACING)
+        controls.setSpacing(SPACE_XS)
         self._only_playing = QCheckBox("Solo jugando", self)
         self._only_playing.setToolTip("Mostrar solo jugadores jugando")
         self._only_playing.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -123,19 +155,26 @@ class TopPlayersList(QWidget):
         layout.addLayout(controls)
 
         self._list = QListWidget(self)
-        self._list.setObjectName("TopPlayersListWidget")
+        self._list.setObjectName(TOP_PLAYERS_LIST_NAME)
+        self._list.setCursor(Qt.CursorShape.PointingHandCursor)
         self._list.setUniformItemSizes(True)
         self._list.setWordWrap(False)
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self._list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._list.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self._list.itemDoubleClicked.connect(self._open_player)
+        self._list.itemClicked.connect(self._open_player)
         layout.addWidget(self._list, 1)
 
-    def set_players(self, players: list[LeaderboardPlayer]) -> None:
+    def set_players(
+        self,
+        players: list[LeaderboardPlayer],
+        *,
+        scope_country: str | None = None,
+    ) -> None:
         """Actualiza el top manteniendo el filtro seleccionado."""
         self._players = list(players)
+        self._scope_country = scope_country
         self._render_players()
 
     def set_playing_profile_ids(self, profile_ids: set[int]) -> None:
@@ -166,7 +205,7 @@ class TopPlayersList(QWidget):
         item.setData(Qt.ItemDataRole.UserRole, player.profile_id)
         item.setSizeHint(QSize(0, ROW_HEIGHT))
         item.setToolTip(player.name)
-        row = _PlayerRow(player, is_playing, self._list.viewport())
+        row = _PlayerRow(player, is_playing, self._scope_country, self._list.viewport())
         self._list.setItemWidget(item, row)
         self._rows.append(row)
 
@@ -176,7 +215,11 @@ class TopPlayersList(QWidget):
 
     @Slot(QListWidgetItem)
     def _open_player(self, item: QListWidgetItem) -> None:
-        """Abre el perfil público del jugador de la fila."""
+        """Abre el perfil público del jugador de la fila con un solo click.
+
+        Antes hacía falta doble click, que con touchpad es un gesto incómodo y
+        no tenía ninguna señal de que la fila fuera pulsable.
+        """
         profile_id = item.data(Qt.ItemDataRole.UserRole)
         if isinstance(profile_id, int):
             QDesktopServices.openUrl(QUrl(player_url(profile_id)))

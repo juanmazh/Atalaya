@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QMouseEvent
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -15,15 +15,15 @@ from PySide6.QtWidgets import (
 
 from ....services.aoe2.models import LiveMatch, LivePlayer
 from ....services.aoe2.urls import match_url
+from ...components.clickable_card import CARD_PADDING, ClickableCard, passthrough
 from ...components.elided_label import ElidedLabel
-from ...theme.tokens import COLORS, RADIUS, SPACING, WIDGET_ACCENTS
+from ...theme.sheets import CardSurface, fill_sheet, watchable_card_sheet
+from ...theme.tokens import COLORS, DOT_SMALL, SPACE_XS, WIDGET_ACCENTS
+from .ranks import belongs_to_scope, format_rank, national_rank, world_rank
 
-CARD_MARGINS = (12, 12, 12, 12)
-CARD_SPACING = SPACING
-HEADER_SPACING = SPACING
-PLAYER_SPACING = SPACING
-FIXED_COLUMN_PADDING = 2 * SPACING
-DOT_SIZE = 10
+CARD_OBJECT_NAME = "MatchCard"
+PLAYER_DOT_NAME = "MatchPlayerColor"
+FIXED_COLUMN_PADDING = 2 * SPACE_XS
 SECONDS_PER_MINUTE = 60
 STAR_TEXT = "★"
 EMPTY_VALUE = "—"
@@ -31,12 +31,13 @@ UNKNOWN_MAP = "Mapa desconocido"
 UNKNOWN_ELAPSED = "Tiempo n/d"
 UNKNOWN_ELO = "ELO n/d"
 RANK_SAMPLE_TEXT = "#250"
+NATIONAL_RANK_SAMPLE_TEXT = "ES #250"
 ELO_SAMPLE_TEXT = "3000"
 CIV_SAMPLE_TEXT = "Imperadores"
 META_SAMPLE_TEXT = "21 min · ELO 3000"
 
 
-class MatchCard(QFrame):
+class MatchCard(ClickableCard):
     """Muestra una partida y abre la URL del jugador mejor clasificado."""
 
     def __init__(
@@ -46,46 +47,57 @@ class MatchCard(QFrame):
         watch_profile_ids: set[int],
         now: datetime,
         parent: QWidget | None = None,
+        *,
+        rank_country_by_profile: dict[int, int] | None = None,
+        scope_country: str | None = None,
     ) -> None:
-        super().__init__(parent)
+        super().__init__(CARD_OBJECT_NAME, parent=parent)
         self._match = match
         self._rank_by_profile = rank_by_profile
+        self._rank_country_by_profile = rank_country_by_profile or {}
+        self._scope_country = scope_country
         self._watch_profile_ids = watch_profile_ids
         self._now = now
         self._match_url: str | None = self._build_match_url()
-        self._rank_width = self._sample_width(RANK_SAMPLE_TEXT)
+        self._rank_width = self._sample_width(
+            NATIONAL_RANK_SAMPLE_TEXT if scope_country else RANK_SAMPLE_TEXT
+        )
         self._elo_width = self._sample_width(ELO_SAMPLE_TEXT)
         self._civ_width = self._sample_width(CIV_SAMPLE_TEXT)
         self._metadata_width = self._sample_width(META_SAMPLE_TEXT)
-
-        self.setObjectName("MatchCard")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet(self._card_stylesheet(self._has_watched_player()))
+        self._apply_watched_state()
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(*CARD_MARGINS)
-        layout.setSpacing(CARD_SPACING)
+        layout.setContentsMargins(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING)
+        layout.setSpacing(SPACE_XS)
         self._build_header(layout, now)
         self._build_teams(layout)
+
+    def _apply_watched_state(self) -> None:
+        """Distingue las partidas con un jugador vigilado con un borde de acento."""
+        self.setStyleSheet(
+            watchable_card_sheet(
+                CARD_OBJECT_NAME,
+                CardSurface(),
+                watched=self._has_watched_player(),
+                watch_color=WIDGET_ACCENTS["aoe2"],
+            )
+        )
 
     def set_now(self, now: datetime) -> None:
         """Actualiza el tiempo transcurrido mostrado en la cabecera."""
         self._now = now
         self._metadata_label.set_full_text(self._metadata_text(now))
 
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+    def activate(self) -> None:
         """Abre la partida con el botón principal del ratón."""
-        if event.button() == Qt.MouseButton.LeftButton and self._match_url is not None:
+        if self._match_url is not None:
             QDesktopServices.openUrl(QUrl(self._match_url))
-            event.accept()
-            return
-        super().mouseReleaseEvent(event)
 
     def _build_header(self, layout: QVBoxLayout, now: datetime) -> None:
         header = QHBoxLayout()
         header.setContentsMargins(0, 0, 0, 0)
-        header.setSpacing(HEADER_SPACING)
+        header.setSpacing(SPACE_XS)
 
         self._map_label = ElidedLabel(
             self._match.map_name or UNKNOWN_MAP,
@@ -93,7 +105,7 @@ class MatchCard(QFrame):
             parent=self,
         )
         self._map_label.setStyleSheet(f"color: {WIDGET_ACCENTS['aoe2']}; font-weight: 600;")
-        self._pass_mouse_events(self._map_label)
+        passthrough(self._map_label)
         header.addWidget(self._map_label, 1)
 
         self._metadata_label = ElidedLabel(
@@ -103,16 +115,16 @@ class MatchCard(QFrame):
         )
         self._metadata_label.setFixedWidth(self._metadata_width)
         self._set_muted(self._metadata_label)
-        self._pass_mouse_events(self._metadata_label)
+        passthrough(self._metadata_label)
         header.addWidget(self._metadata_label)
         layout.addLayout(header)
 
     def _build_teams(self, layout: QVBoxLayout) -> None:
         self._players_layout = QGridLayout()
         self._players_layout.setContentsMargins(0, 0, 0, 0)
-        self._players_layout.setHorizontalSpacing(PLAYER_SPACING)
-        self._players_layout.setVerticalSpacing(PLAYER_SPACING)
-        self._set_fixed_column(self._players_layout, 0, DOT_SIZE)
+        self._players_layout.setHorizontalSpacing(SPACE_XS)
+        self._players_layout.setVerticalSpacing(SPACE_XS)
+        self._set_fixed_column(self._players_layout, 0, DOT_SMALL)
         self._set_fixed_column(self._players_layout, 2, self._rank_width)
         self._set_fixed_column(self._players_layout, 3, self._elo_width)
         self._set_fixed_column(self._players_layout, 4, self._civ_width)
@@ -135,39 +147,32 @@ class MatchCard(QFrame):
         separator.setObjectName("MatchTeamSeparator")
         self._set_muted(separator)
         separator.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._pass_mouse_events(separator)
+        passthrough(separator)
         self._players_layout.addWidget(separator, row, 0, 1, 5)
 
     def _add_player(self, row: int, player: LivePlayer) -> None:
         dot = QFrame(self)
-        dot.setObjectName("MatchPlayerColor")
-        dot.setFixedSize(DOT_SIZE, DOT_SIZE)
-        color = player.color_hex or COLORS["text_muted"]
-        dot.setStyleSheet(
-            f"QFrame#MatchPlayerColor {{ background-color: {color}; "
-            f"border-radius: {DOT_SIZE // 2}px; }}"
-        )
-        self._pass_mouse_events(dot)
+        dot.setObjectName(PLAYER_DOT_NAME)
+        dot.setFixedSize(DOT_SMALL, DOT_SMALL)
+        dot.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        dot.setStyleSheet(fill_sheet(PLAYER_DOT_NAME, player.color_hex or COLORS["text_muted"]))
+        passthrough(dot)
         self._players_layout.addWidget(dot, row, 0, Qt.AlignmentFlag.AlignVCenter)
 
         name_label = ElidedLabel(self._player_name(player), max_lines=1, parent=self)
         name_label.setObjectName("MatchPlayerName")
-        self._pass_mouse_events(name_label)
+        passthrough(name_label)
         self._players_layout.addWidget(name_label, row, 1)
 
-        rank = self._rank_for(player)
-        rank_label = ElidedLabel(
-            f"#{rank}" if rank is not None else EMPTY_VALUE,
-            max_lines=1,
-            parent=self,
-        )
+        rank = self._display_rank_for(player)
+        rank_label = ElidedLabel(rank, max_lines=1, parent=self)
         rank_label.setObjectName("MatchPlayerRank")
         rank_label.setFixedWidth(self._rank_width)
-        if rank is None:
+        if rank == EMPTY_VALUE:
             self._set_muted(rank_label)
         else:
             rank_label.setStyleSheet(f"color: {WIDGET_ACCENTS['aoe2']};")
-        self._pass_mouse_events(rank_label)
+        passthrough(rank_label)
         self._players_layout.addWidget(rank_label, row, 2, Qt.AlignmentFlag.AlignVCenter)
 
         elo_label = ElidedLabel(
@@ -178,14 +183,14 @@ class MatchCard(QFrame):
         elo_label.setObjectName("MatchPlayerElo")
         elo_label.setFixedWidth(self._elo_width)
         self._set_muted(elo_label)
-        self._pass_mouse_events(elo_label)
+        passthrough(elo_label)
         self._players_layout.addWidget(elo_label, row, 3, Qt.AlignmentFlag.AlignVCenter)
 
         civ_label = ElidedLabel(player.civ_name or EMPTY_VALUE, max_lines=1, parent=self)
         civ_label.setObjectName("MatchPlayerCivilization")
         civ_label.setFixedWidth(self._civ_width)
         self._set_muted(civ_label)
-        self._pass_mouse_events(civ_label)
+        passthrough(civ_label)
         self._players_layout.addWidget(civ_label, row, 4, Qt.AlignmentFlag.AlignVCenter)
 
     def _player_name(self, player: LivePlayer) -> str:
@@ -220,9 +225,25 @@ class MatchCard(QFrame):
         return f"ELO {self._match.average_rating:.0f}"
 
     def _rank_for(self, player: LivePlayer) -> int | None:
-        if player.rank is not None:
-            return player.rank
-        return self._rank_by_profile.get(player.profile_id)
+        """Puesto mundial del jugador, para ordenar y para abrir su perfil."""
+        return world_rank(player.rank, self._rank_by_profile, player.profile_id)
+
+    def _display_rank_for(self, player: LivePlayer) -> str:
+        """Puesto del jugador con el formato de su ámbito, o un guion si se desconoce.
+
+        En el ámbito de un país cae al puesto mundial cuando el jugador no es de ese
+        país o su puesto nacional no se conoce, porque el número global sigue siendo
+        mejor que un guion y que un puesto que no es de esta clasificación.
+        """
+        if belongs_to_scope(player.country, self._scope_country):
+            rank = national_rank(
+                player.rank_country,
+                self._rank_country_by_profile,
+                player.profile_id,
+            )
+            if rank is not None:
+                return format_rank(rank, national=True)
+        return format_rank(self._rank_for(player))
 
     def _has_watched_player(self) -> bool:
         return any(player.profile_id in self._watch_profile_ids for player in self._match.players)
@@ -253,19 +274,3 @@ class MatchCard(QFrame):
     def _set_muted(widget: QWidget) -> None:
         widget.setProperty("role", "muted")
         widget.setStyleSheet(f"color: {COLORS['text_muted']};")
-
-    @staticmethod
-    def _pass_mouse_events(widget: QWidget) -> None:
-        widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-
-    @staticmethod
-    def _card_stylesheet(watched: bool) -> str:
-        border_color = COLORS["accent"] if watched else COLORS["border"]
-        border_width = 2 if watched else 1
-        hover_color = COLORS["accent"] if watched else WIDGET_ACCENTS["aoe2"]
-        return (
-            f"QFrame#MatchCard {{ background-color: {COLORS['surface']}; "
-            f"border: {border_width}px solid {border_color}; border-radius: {RADIUS}px; }}"
-            f"QFrame#MatchCard:hover {{ background-color: {COLORS['surface_alt']}; "
-            f"border-color: {hover_color}; }}"
-        )

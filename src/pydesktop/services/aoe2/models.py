@@ -21,6 +21,7 @@ class LeaderboardPlayer(BaseModel):
     rank: int
     rating: int
     country: str | None = None
+    rank_country: int | None = None
     streak: int | None = None
     wins: int | None = None
     losses: int | None = None
@@ -47,6 +48,7 @@ class LivePlayer(BaseModel):
     country: str | None = None
     verified: bool = False
     rank: int | None = None
+    rank_country: int | None = None
 
 
 class LiveMatch(BaseModel):

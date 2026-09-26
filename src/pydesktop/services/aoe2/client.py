@@ -9,6 +9,7 @@ from .models import LeaderboardPlayer
 
 DATA_API = "https://data.aoe2companion.com/api"
 PER_PAGE = 100
+SPAIN_COUNTRY = "es"
 
 _PLAYERS_ADAPTER = TypeAdapter(list[LeaderboardPlayer])
 
@@ -41,20 +42,32 @@ class Aoe2CompanionClient:
         self,
         leaderboard_id: str = "rm_1v1",
         top_n: int = 250,
+        country: str | None = None,
     ) -> list[LeaderboardPlayer]:
-        """Descarga, ordena y recorta los mejores jugadores de una clasificación."""
+        """Descarga, ordena y recorta los mejores jugadores de una clasificación.
+
+        ``country`` acota el ranking a un país. En el ámbito mundial no se envía, para
+        que la petición sea exactamente la de siempre.
+        """
         if top_n <= 0:
             return []
 
         players: list[LeaderboardPlayer] = []
         page_count = math.ceil(top_n / PER_PAGE)
         for page in range(1, page_count + 1):
-            players.extend(self._fetch_page(leaderboard_id, page))
+            players.extend(self._fetch_page(leaderboard_id, page, country))
         return sorted(players, key=lambda player: player.rank)[:top_n]
 
-    def _fetch_page(self, leaderboard_id: str, page: int) -> list[LeaderboardPlayer]:
+    def _fetch_page(
+        self,
+        leaderboard_id: str,
+        page: int,
+        country: str | None,
+    ) -> list[LeaderboardPlayer]:
         url = f"{DATA_API}/leaderboards/{leaderboard_id}"
-        params = {"page": page, "per_page": PER_PAGE}
+        params: dict[str, int | str] = {"page": page, "per_page": PER_PAGE}
+        if country is not None:
+            params["country"] = country
         try:
             response = self._http.get(url, params=params)
         except httpx.RequestError as error:

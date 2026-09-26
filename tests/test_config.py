@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from pydesktop.config import Prefs, Topic, load_prefs, save_prefs
+from pydesktop.services.aoe2.client import SPAIN_COUNTRY
 
 
 def test_load_prefs_creates_defaults(tmp_prefs_path: Path) -> None:
@@ -62,6 +63,47 @@ def test_load_prefs_backs_up_validation_error(
     assert backup_path.read_text(encoding="utf-8") == invalid_prefs
     assert prefs == Prefs()
     assert "Preferencias corruptas" in caplog.text
+
+
+def test_aoe2_country_filter_defaults_to_global(tmp_prefs_path: Path) -> None:
+    """Un archivo sin la clave arranca en el ámbito mundial."""
+    assert load_prefs(tmp_prefs_path).aoe2.country_filter is None
+
+
+def test_aoe2_country_filter_round_trip(tmp_prefs_path: Path) -> None:
+    """El ámbito elegido se conserva al guardar y al volver a cargar."""
+    prefs = load_prefs(tmp_prefs_path)
+    prefs.aoe2.country_filter = SPAIN_COUNTRY
+    save_prefs(prefs, tmp_prefs_path)
+
+    assert load_prefs(tmp_prefs_path).aoe2.country_filter == SPAIN_COUNTRY
+
+    prefs.aoe2.country_filter = None
+    save_prefs(prefs, tmp_prefs_path)
+
+    assert load_prefs(tmp_prefs_path).aoe2.country_filter is None
+
+
+def test_aoe2_country_filter_keeps_other_prefs_when_unknown(
+    tmp_prefs_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Un valor desconocido no invalida el resto de las preferencias.
+
+    Con un ``Literal`` el archivo entero no validaría, ``load_prefs`` lo renombraría
+    a ``.bak`` y se perderían el resto de ajustes.
+    """
+    prefs = load_prefs(tmp_prefs_path)
+    prefs.aoe2.country_filter = "fr"
+    prefs.ui.ui_scale = 1.15
+    save_prefs(prefs, tmp_prefs_path)
+
+    with caplog.at_level(logging.WARNING):
+        loaded = load_prefs(tmp_prefs_path)
+
+    assert loaded.aoe2.country_filter == "fr"
+    assert loaded.ui.ui_scale == 1.15
+    assert "Preferencias corruptas" not in caplog.text
 
 
 def test_invalid_topic_color_raises_validation_error() -> None:
