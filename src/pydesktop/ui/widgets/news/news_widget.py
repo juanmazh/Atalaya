@@ -25,17 +25,18 @@ from ....services.news.models import NewsBatch, NewsItem
 from ...components.card import Card
 from ...components.chip import Chip
 from ...theme.icons import icon_for
-from ...theme.tokens import COLORS, WIDGET_ACCENTS
+from ...theme.tokens import COLORS, CONTROL_LARGE, ICON_LARGE, SPACE_XS, WIDGET_ACCENTS
 from .featured_card import FeaturedCard
 from .news_card import NewsCard, format_relative_time
 from .topics_dialog import TopicsDialog
 
 ALL_FILTER = "__all__"
-BUTTON_SIZE = 40
-BUTTON_ICON_SIZE = 22
+BUTTON_SIZE = CONTROL_LARGE
+BUTTON_ICON_SIZE = ICON_LARGE
 SECONDS_TO_MS = 1000
 MINUTE_SECONDS = 60
-WIDGET_SPACING = 8
+WIDGET_SPACING = SPACE_XS
+SCROLL_CONTENT_NAME = "ScrollAreaContent"
 LOADING_MESSAGE = "Actualizando noticias…"
 ALL_FAILED_MESSAGE = "No se pudieron actualizar las noticias. Revisa la conexión."
 INVALID_BATCH_MESSAGE = "La respuesta de noticias no es válida."
@@ -92,6 +93,7 @@ class NewsWidget(Card):
     def _action_button(self, icon: str, tooltip: str) -> QPushButton:
         button = QPushButton(self)
         button.setProperty("variant", "icon")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
         button.setIcon(
             icon_for(icon, WIDGET_ACCENTS["news"], BUTTON_ICON_SIZE, self.devicePixelRatioF())
@@ -130,6 +132,7 @@ class NewsWidget(Card):
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._cards_container = QWidget(self._scroll)
+        self._cards_container.setObjectName(SCROLL_CONTENT_NAME)
         self._cards_layout = QVBoxLayout(self._cards_container)
         self._cards_layout.setContentsMargins(0, 0, 0, 0)
         self._cards_layout.setSpacing(WIDGET_SPACING)

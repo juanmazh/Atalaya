@@ -24,12 +24,21 @@ from PySide6.QtWidgets import (
 )
 
 from ....config import Topic
-from ...theme.tokens import COLORS, TOPIC_PALETTE
+from ...theme.sheets import color_button_sheet
+from ...theme.tokens import (
+    COLORS,
+    CONTROL_SMALL,
+    SPACE_2XS,
+    SPACE_MD,
+    SPACE_XS,
+    TOPIC_PALETTE,
+)
 
-LIST_WIDTH = 240
-COLOR_BUTTON_SIZE = 32
-DIALOG_WIDTH = 760
-DIALOG_HEIGHT = 480
+LIST_WIDTH = 15 * SPACE_MD
+COLOR_BUTTON_NAME = "TopicColorButton"
+COLOR_BUTTON_SIZE = CONTROL_SMALL
+DIALOG_WIDTH = 95 * SPACE_XS
+DIALOG_HEIGHT = 30 * SPACE_MD
 HELP_TEXT = 'Sintaxis: "frase exacta" · OR · -excluir'
 FALLBACK_SLUG = "tema"
 SLUG_SEPARATOR = "-"
@@ -85,6 +94,8 @@ class TopicsDialog(QDialog):
         self._add_button.setProperty("variant", "ghost")
         self._delete_button = QPushButton("Eliminar", self)
         self._delete_button.setProperty("variant", "ghost")
+        self._add_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._delete_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._add_button.clicked.connect(self._start_add)
         self._delete_button.clicked.connect(self._delete_selected)
         actions.addWidget(self._add_button)
@@ -98,6 +109,7 @@ class TopicsDialog(QDialog):
         self._language_combo.addItem("Español", "es")
         self._language_combo.addItem("Inglés", "en")
         self._active_check = QCheckBox("Activo", self)
+        self._active_check.setCursor(Qt.CursorShape.PointingHandCursor)
         form.addRow("Nombre", self._name_input)
         form.addRow("Consulta", self._query_input)
         form.addRow("Idioma", self._language_combo)
@@ -121,25 +133,41 @@ class TopicsDialog(QDialog):
             cancel_button.setText("Cancelar")
         self._button_box.accepted.connect(self._save_and_close)
         self._button_box.rejected.connect(self.reject)
+        for button in self._dialog_buttons():
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
         root_layout.addWidget(self._button_box)
+
+    def _dialog_buttons(self) -> list[QPushButton]:
+        """Los botones que aporta el ``QDialogButtonBox``, si existen."""
+        return [
+            button
+            for button in (
+                self._button_box.button(QDialogButtonBox.StandardButton.Save),
+                self._button_box.button(QDialogButtonBox.StandardButton.Cancel),
+            )
+            if button is not None
+        ]
 
     def _build_color_chooser(self) -> QWidget:
         chooser = QWidget(self)
         layout = QHBoxLayout(chooser)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(SPACE_2XS)
         self._color_group = QButtonGroup(chooser)
         self._color_group.setExclusive(True)
         for index, color in enumerate(TOPIC_PALETTE):
             button = QPushButton("●", chooser)
+            button.setObjectName(COLOR_BUTTON_NAME)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             button.setFixedSize(COLOR_BUTTON_SIZE, COLOR_BUTTON_SIZE)
             button.setCheckable(True)
             button.setAccessibleName(f"Color {index + 1}")
             button.setToolTip(color)
             button.setStyleSheet(
-                f"QPushButton {{ background-color: {color}; border: 2px solid {COLORS['surface']}; "
-                f"border-radius: 16px; color: {COLORS['bg']}; }}"
-                f"QPushButton:checked {{ border-color: {COLORS['text']}; }}"
+                color_button_sheet(
+                    COLOR_BUTTON_NAME, color, COLOR_BUTTON_SIZE, label_color=COLORS["bg"]
+                )
             )
             self._color_group.addButton(button, index)
             layout.addWidget(button)

@@ -5,10 +5,13 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
+from ..theme.tokens import SPACE_LG, SPACE_SM
+
 ICON_ROLE = "display"
 MESSAGE_ROLE = "body"
 BUTTON_TEXT = "Reintentar"
-CONTENT_MARGINS = 24
+CONTENT_PADDING = SPACE_LG
+CONTENT_SPACING = SPACE_SM
 
 
 class StateView(QWidget):
@@ -26,9 +29,9 @@ class StateView(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(
-            CONTENT_MARGINS, CONTENT_MARGINS, CONTENT_MARGINS, CONTENT_MARGINS
+            CONTENT_PADDING, CONTENT_PADDING, CONTENT_PADDING, CONTENT_PADDING
         )
-        layout.setSpacing(CONTENT_MARGINS)
+        layout.setSpacing(CONTENT_SPACING)
         layout.addStretch()
 
         self._icon_label = QLabel(icon, self)
@@ -44,6 +47,7 @@ class StateView(QWidget):
 
         self._retry_button = QPushButton(BUTTON_TEXT, self)
         self._retry_button.setObjectName("RetryButton")
+        self._retry_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._retry_button.clicked.connect(self._on_retry)
         self._retry_button.hide()
         layout.addWidget(self._retry_button, 0, Qt.AlignmentFlag.AlignCenter)

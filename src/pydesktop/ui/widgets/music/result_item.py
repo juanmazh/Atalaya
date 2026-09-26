@@ -8,18 +8,19 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWi
 
 from ....core.images import ImageLoader
 from ....services.youtube.models import VideoResult
+from ...components.clickable_card import ClickableCard
 from ...components.elided_label import ElidedLabel
 from ...theme.icons import icon_for
-from ...theme.tokens import COLORS, WIDGET_ACCENTS
+from ...theme.tokens import CONTROL_LARGE, ICON_LARGE, SPACE_XS, WIDGET_ACCENTS
 
-THUMBNAIL_WIDTH = 96
+CARD_OBJECT_NAME = "ResultItem"
+THUMBNAIL_WIDTH = 12 * SPACE_XS
 THUMBNAIL_HEIGHT = 54
-ADD_BUTTON_SIZE = 44
-BUTTON_ICON_SIZE = 22
-ITEM_SPACING = 8
+ROW_MINIMUM_HEIGHT = CONTROL_LARGE
+ADD_BUTTON_TOOLTIP = "Añadir a la cola"
 
 
-class ResultItem(QWidget):
+class ResultItem(ClickableCard):
     """Muestra una miniatura, el metadato y la acción de añadir."""
 
     def __init__(
@@ -30,20 +31,15 @@ class ResultItem(QWidget):
         on_add: Callable[[VideoResult], None],
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
+        super().__init__(CARD_OBJECT_NAME, parent=parent)
         self._video = video
         self._on_play = on_play
         self._on_add = on_add
-        self.setObjectName("ResultItem")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet(
-            f"QWidget#ResultItem:hover {{ background-color: {COLORS['surface_alt']}; }}"
-        )
+        self.setMinimumHeight(ROW_MINIMUM_HEIGHT)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(ITEM_SPACING)
+        layout.setSpacing(SPACE_XS)
 
         self._thumbnail = QLabel(self)
         self._thumbnail.setFixedSize(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT)
@@ -52,7 +48,7 @@ class ResultItem(QWidget):
 
         text_layout = QVBoxLayout()
         text_layout.setContentsMargins(0, 0, 0, 0)
-        text_layout.setSpacing(ITEM_SPACING)
+        text_layout.setSpacing(SPACE_XS)
         self._title = ElidedLabel(video.title, max_lines=2, parent=self)
         text_layout.addWidget(self._title, 1)
 
@@ -63,14 +59,14 @@ class ResultItem(QWidget):
 
         self._add_button = QPushButton(self)
         self._add_button.setProperty("variant", "icon")
-        self._add_button.setFixedSize(ADD_BUTTON_SIZE, ADD_BUTTON_SIZE)
+        self._add_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._add_button.setFixedSize(CONTROL_LARGE, CONTROL_LARGE)
         self._add_button.setIcon(
-            icon_for("plus", WIDGET_ACCENTS["music"], BUTTON_ICON_SIZE, self.devicePixelRatioF())
+            icon_for("plus", WIDGET_ACCENTS["music"], ICON_LARGE, self.devicePixelRatioF())
         )
-        self._add_button.setIconSize(QSize(BUTTON_ICON_SIZE, BUTTON_ICON_SIZE))
-        self._add_button.setToolTip("Añadir a la cola")
-        self._add_button.setAccessibleName("Añadir a la cola")
-        self._add_button.setVisible(True)
+        self._add_button.setIconSize(QSize(ICON_LARGE, ICON_LARGE))
+        self._add_button.setToolTip(ADD_BUTTON_TOOLTIP)
+        self._add_button.setAccessibleName(ADD_BUTTON_TOOLTIP)
         self._add_button.clicked.connect(self._handle_add)
         layout.addWidget(self._add_button)
 
@@ -78,7 +74,12 @@ class ResultItem(QWidget):
             images.load(video.thumbnail_url, self._set_thumbnail)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        """Reproduce el resultado con doble click fuera del botón de añadir."""
+        """Reproduce el resultado con doble click fuera del botón de añadir.
+
+        ``activate`` se deja sin sobrescribir a propósito: un click simple no
+        reproduce ni añade nada, como antes de migrar a ``ClickableCard``. Añadir
+        es del botón y reproducir, del doble click.
+        """
         if not self._add_button.geometry().contains(event.position().toPoint()):
             self._on_play(self._video)
         super().mouseDoubleClickEvent(event)

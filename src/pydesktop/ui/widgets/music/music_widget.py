@@ -30,15 +30,15 @@ from ....services.youtube.search import YouTubeSearchClient
 from ...components.elided_label import ElidedLabel
 from ...components.state_view import StateView
 from ...theme.icons import icon_for
-from ...theme.tokens import COLORS, WIDGET_ACCENTS
+from ...theme.tokens import COLORS, CONTROL_LARGE, ICON_LARGE, SPACE_XS, WIDGET_ACCENTS
 from .player_view import PlayerView
 from .result_item import ResultItem
 
-PLAYER_MIN_HEIGHT = 240
+PLAYER_MIN_HEIGHT = 30 * SPACE_XS
 VOLUME_MIN = 0
 VOLUME_MAX = 100
-CONTROL_SIZE = 44
-CONTROL_ICON_SIZE = 22
+CONTROL_SIZE = CONTROL_LARGE
+CONTROL_ICON_SIZE = ICON_LARGE
 PREVIOUS_ICON = "player-skip-back"
 PLAY_ICON = "player-play"
 PAUSE_ICON = "player-pause"
@@ -46,7 +46,8 @@ NEXT_ICON = "player-skip-forward"
 PLAYING_STATES = (1, 3)
 PLAYING_STATE = "playing"
 PAUSED_STATE = "paused"
-WIDGET_SPACING = 8
+WIDGET_SPACING = SPACE_XS
+SCROLL_CONTENT_NAME = "ScrollAreaContent"
 SEARCH_PLACEHOLDER = "Buscar en YouTube"
 MISSING_KEY_MESSAGE = "Añade PYDESKTOP_YOUTUBE_API_KEY a tu .env"
 EMPTY_RESULTS_MESSAGE = "Busca un artista o una canción"
@@ -137,6 +138,7 @@ class MusicWidget(QWidget):
     def _control_button(self, icon: str, tooltip: str) -> QPushButton:
         button = QPushButton(self)
         button.setProperty("variant", "icon")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setFixedSize(CONTROL_SIZE, CONTROL_SIZE)
         button.setIcon(
             icon_for(icon, WIDGET_ACCENTS["music"], CONTROL_ICON_SIZE, self.devicePixelRatioF())
@@ -163,6 +165,7 @@ class MusicWidget(QWidget):
         self._results_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self._results_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._results_container = QWidget(self._results_scroll)
+        self._results_container.setObjectName(SCROLL_CONTENT_NAME)
         self._results_layout = QVBoxLayout(self._results_container)
         self._results_layout.setContentsMargins(0, 0, 0, 0)
         self._results_layout.setAlignment(Qt.AlignmentFlag.AlignTop)

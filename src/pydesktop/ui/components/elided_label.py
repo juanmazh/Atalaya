@@ -4,7 +4,9 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFontMetrics, QPainter, QPaintEvent, QPalette
 from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
-MINIMUM_WIDTH = 40
+from ..theme.tokens import SPACE_XS
+
+MINIMUM_WIDTH = 5 * SPACE_XS
 MINIMUM_LINES = 1
 
 

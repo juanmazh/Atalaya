@@ -1,3 +1,13 @@
+/* PyDesktop, tema "Medianoche".
+ *
+ * Reglas de este archivo:
+ * - Ningún tamaño se escribe a mano. Todo sale de un token interpolado.
+ * - min-height es la caja de contenido: Qt suma después el padding y el borde,
+ *   así que el valor viene de _min_height() y no del token directamente.
+ * - Los controles con :focus llevan el borde ya grosor FOCUS_WIDTH en todos sus
+ *   estados, para que enfocarlos no cambie su tamaño.
+ */
+
 QWidget {
     color: $text;
     font-family: $font_family;
@@ -11,13 +21,13 @@ QMainWindow {
 QWidget#Card,
 QFrame#Card {
     background-color: $surface;
-    border: 1px solid $border;
+    border: ${border_width}px solid $border_subtle;
     border-radius: ${radius}px;
 }
 
 QWidget#CardHeader {
     background-color: transparent;
-    border-bottom: 1px solid $border;
+    border-bottom: ${border_width}px solid $border_subtle;
 }
 
 QStackedWidget,
@@ -55,23 +65,35 @@ QLabel[role="display"] {
 
 QLineEdit {
     background-color: $surface_alt;
-    border: 1px solid $border;
+    border: ${focus_width}px solid $border_subtle;
     border-radius: ${radius}px;
     color: $text;
+    min-height: ${control_min_height}px;
     padding: ${spacing}px;
 }
 
+QLineEdit:hover {
+    border-color: $border_strong;
+}
+
 QLineEdit:focus {
-    border: 1px solid $accent;
+    border-color: $border_focus;
+}
+
+QLineEdit:disabled {
+    background-color: $surface;
+    border-color: $border_subtle;
+    color: $text_muted;
 }
 
 QPushButton {
     background-color: $accent;
-    border: 1px solid $accent;
+    border: ${focus_width}px solid $accent;
     border-radius: ${radius}px;
     color: $bg;
     font-weight: 600;
-    padding: ${spacing}px ${spacing}px;
+    min-height: ${control_min_height}px;
+    padding: ${spacing}px;
 }
 
 QPushButton:hover {
@@ -80,46 +102,101 @@ QPushButton:hover {
 }
 
 QPushButton:pressed {
-    background-color: $surface_alt;
+    background-color: $surface_pressed;
+    border-color: $border_strong;
     color: $text;
+}
+
+QPushButton:focus {
+    border-color: $border_focus;
+}
+
+QPushButton:disabled {
+    background-color: $surface_alt;
+    border-color: $border_subtle;
+    color: $text_muted;
 }
 
 QPushButton[variant="ghost"] {
     background-color: transparent;
-    border-color: $border;
+    border-color: $border_subtle;
     color: $text;
 }
 
 QPushButton[variant="ghost"]:hover {
     background-color: $surface_alt;
-    border-color: $accent;
+    border-color: $border_strong;
     color: $text;
+}
+
+QPushButton[variant="ghost"]:pressed {
+    background-color: $surface_pressed;
+    border-color: $border_focus;
+}
+
+QPushButton[variant="ghost"]:focus {
+    border-color: $border_focus;
+}
+
+QPushButton[variant="ghost"]:disabled {
+    background-color: transparent;
+    border-color: $border_subtle;
+    color: $text_muted;
 }
 
 QPushButton[variant="icon"] {
     background-color: transparent;
     border-color: transparent;
     color: $text_muted;
-    min-width: ${spacing}px;
     padding: ${spacing}px;
 }
 
 QPushButton[variant="icon"]:hover {
     background-color: $surface_alt;
+    border-color: $border_subtle;
     color: $text;
+}
+
+QPushButton[variant="icon"]:pressed {
+    background-color: $control_tint;
+    border-color: $border_focus;
+    color: $text;
+}
+
+QPushButton[variant="icon"]:focus {
+    border-color: $border_focus;
+    color: $text;
+}
+
+QPushButton[variant="icon"]:disabled {
+    background-color: transparent;
+    border-color: transparent;
+    color: $text_muted;
 }
 
 QListWidget {
     background-color: $surface_alt;
-    border: 1px solid $border;
+    border: ${focus_width}px solid $border_subtle;
     border-radius: ${radius}px;
     color: $text;
     outline: 0;
 }
 
+QListWidget:hover {
+    border-color: $border_strong;
+}
+
+QListWidget:focus {
+    border-color: $border_focus;
+}
+
 QListWidget::item {
-    border-bottom: 1px solid $border;
+    border-bottom: ${border_width}px solid $border_subtle;
     padding: ${spacing}px;
+}
+
+QListWidget::item:hover {
+    background-color: $control_tint;
 }
 
 QListWidget::item:selected {
@@ -127,20 +204,32 @@ QListWidget::item:selected {
     color: $accent;
 }
 
+QListWidget::item:selected:hover {
+    background-color: $surface_alt;
+}
+
+QListWidget#TopPlayersListWidget::item:hover {
+    background-color: $control_tint;
+}
+
 QScrollBar:vertical {
     background: $bg;
-    width: 10px;
-    margin: 2px;
+    width: ${scrollbar_width}px;
+    margin: ${scrollbar_margin}px;
 }
 
 QScrollBar::handle:vertical {
-    background: $border;
-    border-radius: 5px;
-    min-height: 24px;
+    background: $border_subtle;
+    border-radius: ${radius_small}px;
+    min-height: ${scrollbar_min_height}px;
 }
 
 QScrollBar::handle:vertical:hover {
-    background: $text_muted;
+    background: $border_strong;
+}
+
+QScrollBar::handle:vertical:pressed {
+    background: $border_focus;
 }
 
 QScrollBar::add-line:vertical,
@@ -152,32 +241,39 @@ QScrollBar::sub-page:vertical {
 }
 
 QSlider::groove:horizontal {
-    background: $border;
-    height: 4px;
-    border-radius: 2px;
+    background: $border_subtle;
+    height: ${slider_groove_height}px;
+    border-radius: ${slider_groove_radius}px;
+}
+
+QSlider::groove:horizontal:hover {
+    background: $border_strong;
 }
 
 QSlider::sub-page:horizontal {
     background: $accent;
-    border-radius: 2px;
+    border-radius: ${slider_groove_radius}px;
 }
 
 QSlider::handle:horizontal {
     background: $text;
-    width: 14px;
-    margin: -5px 0;
-    border-radius: 7px;
+    width: ${slider_handle_size}px;
+    margin: ${slider_handle_margin}px 0;
+    border-radius: ${slider_handle_radius}px;
+}
+
+QSlider::handle:horizontal:hover,
+QSlider::handle:horizontal:pressed {
+    background: $accent;
+}
+
+QSlider:disabled::sub-page:horizontal {
+    background: $border_subtle;
 }
 
 QTabWidget::pane {
     border: none;
     background: transparent;
-}
-
-QScrollArea,
-QScrollArea > QWidget > QWidget {
-    background: transparent;
-    border: none;
 }
 
 QTabBar {
@@ -190,29 +286,180 @@ QTabBar::tab {
     padding: ${spacing}px;
 }
 
+QTabBar::tab:hover {
+    color: $text;
+}
+
 QTabBar::tab:selected {
     color: $text;
-    border-bottom: 2px solid $accent;
+    border-bottom: ${tab_underline_width}px solid $accent;
+}
+
+/* El grosor lo pone setHandleWidth() en Python: Qt no aplica un height de QSS
+ * al handle, así que aquí solo van el color y sus estados. */
+QSplitter::handle:vertical {
+    background-color: $border_subtle;
+    margin: 0 ${spacing}px;
+}
+
+QSplitter::handle:vertical:hover {
+    background-color: $border_strong;
+}
+
+QSplitter::handle:vertical:pressed {
+    background-color: $border_focus;
+}
+
+QScrollArea {
+    background: transparent;
+    border: none;
+}
+
+/* Solo el contenedor que el scroll area crea para su contenido. Un selector de
+ * descendientes genérico ("QScrollArea > QWidget > QWidget") es más específico
+ * que las reglas de tarjeta y las borraría al migrarlas a la hoja global. */
+QWidget#ScrollAreaContent {
+    background: transparent;
+    border: none;
 }
 
 QToolTip {
     background-color: $surface_alt;
-    border: 1px solid $accent;
+    border: ${border_width}px solid $accent;
     color: $text;
     padding: ${spacing}px;
 }
 
 QPushButton#Chip {
     background-color: $surface_alt;
-    border: 1px solid $border;
+    border: ${focus_width}px solid $border_subtle;
     color: $text_muted;
-    padding: ${spacing}px ${spacing}px;
+    padding: ${spacing}px;
     text-align: left;
+}
+
+QPushButton#Chip:hover {
+    background-color: $control_tint;
+    border-color: $border_strong;
+    color: $text;
+}
+
+QPushButton#Chip:pressed {
+    background-color: $surface;
+    border-color: $border_focus;
 }
 
 QPushButton#Chip:checked,
 QPushButton#Chip[checked="true"] {
     background-color: $surface;
-    border: 1px solid $accent;
+    border-color: $accent;
     color: $text;
+}
+
+QCheckBox {
+    color: $text;
+    spacing: ${spacing}px;
+}
+
+QCheckBox:disabled {
+    color: $text_muted;
+}
+
+QCheckBox::indicator {
+    background-color: $surface;
+    border: ${border_width}px solid $border_strong;
+    border-radius: ${radius_small}px;
+    height: ${slider_handle_size}px;
+    width: ${slider_handle_size}px;
+}
+
+QCheckBox::indicator:hover {
+    border-color: $accent;
+}
+
+QCheckBox::indicator:focus {
+    border-color: $border_focus;
+}
+
+QCheckBox::indicator:checked {
+    background-color: $accent;
+    border-color: $accent;
+}
+
+QCheckBox::indicator:disabled {
+    background-color: $surface_alt;
+    border-color: $border_subtle;
+}
+
+QComboBox {
+    background-color: $surface_alt;
+    border: ${focus_width}px solid $border_subtle;
+    border-radius: ${radius}px;
+    color: $text;
+    min-height: ${control_min_height}px;
+    padding: ${spacing}px;
+}
+
+QComboBox:hover {
+    border-color: $border_strong;
+}
+
+QComboBox:focus {
+    border-color: $border_focus;
+}
+
+QComboBox:disabled {
+    background-color: $surface;
+    color: $text_muted;
+}
+
+QComboBox::drop-down {
+    background-color: transparent;
+    border: none;
+    width: ${spacing_xl}px;
+}
+
+QComboBox::down-arrow {
+    border-left: ${spacing}px solid transparent;
+    border-right: ${spacing}px solid transparent;
+    border-top: ${spacing}px solid $text_muted;
+    height: 0;
+    image: none;
+    width: 0;
+}
+
+QDialog,
+QMessageBox {
+    background-color: $surface;
+}
+
+QMessageBox QLabel {
+    color: $text;
+}
+
+QMenu {
+    background-color: $surface_alt;
+    border: ${border_width}px solid $border_subtle;
+    border-radius: ${radius}px;
+    color: $text;
+    padding: ${spacing_2xs}px;
+}
+
+QMenu::item {
+    border-radius: ${radius_small}px;
+    padding: ${spacing}px ${spacing_md}px;
+}
+
+QMenu::item:selected {
+    background-color: $control_tint;
+}
+
+QMenu::item:disabled {
+    color: $text_muted;
+}
+
+QMenu::separator {
+    background: $border_subtle;
+    height: ${border_width}px;
+    margin: ${spacing_2xs}px;
 }

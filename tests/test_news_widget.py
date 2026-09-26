@@ -12,11 +12,13 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from pydesktop.config import Prefs
+from pydesktop.config import Prefs, Topic
 from pydesktop.services.news.models import NewsBatch, NewsItem
 from pydesktop.ui.components.chip import Chip
+from pydesktop.ui.components.clickable_card import CARD_PADDING
+from pydesktop.ui.theme.tokens import SPACE_XS, SPACING_SCALE, TOPIC_PALETTE
 from pydesktop.ui.widgets.news.featured_card import FeaturedCard
-from pydesktop.ui.widgets.news.news_card import NewsCard, format_relative_time
+from pydesktop.ui.widgets.news.news_card import CARD_OBJECT_NAME, NewsCard, format_relative_time
 from pydesktop.ui.widgets.news.news_widget import NewsWidget
 from pydesktop.ui.widgets.news.topics_dialog import TopicsDialog
 
@@ -75,6 +77,72 @@ def test_featured_card_keeps_stable_height_for_long_titles(qtbot: QtBot) -> None
     card.set_items([long_item], {})
 
     assert card.sizeHint().height() == short_height
+
+
+def _topic() -> Topic:
+    return Topic(
+        id=TOPIC_IDS[0],
+        name="Tema",
+        query="tema",
+        color=TOPIC_PALETTE[0],
+        lang="es",
+        enabled=True,
+    )
+
+
+def test_clickable_cards_share_padding_and_spacing_from_the_scale(qtbot: QtBot) -> None:
+    """Las tarjetas pulsables de noticias toman padding y espaciado de la escala."""
+    card = NewsCard(_item("a", TOPIC_IDS[0]), _topic(), datetime.now(UTC))
+    featured = FeaturedCard()
+    qtbot.addWidget(card)
+    qtbot.addWidget(featured)
+
+    assert card.layout().contentsMargins().left() == CARD_PADDING
+    assert card.layout().spacing() == SPACE_XS
+    assert featured.layout().spacing() == SPACE_XS
+
+
+def test_news_card_spacing_values_are_on_the_scale(qtbot: QtBot) -> None:
+    """Los márgenes 12/10 y el espaciado 4 que arrastraba la tarjeta, se van."""
+    card = NewsCard(_item("a", TOPIC_IDS[0]), _topic(), datetime.now(UTC))
+    qtbot.addWidget(card)
+    margins = card.layout().contentsMargins()
+
+    assert margins.left() in SPACING_SCALE
+    assert margins.top() in SPACING_SCALE
+    assert card.layout().spacing() in SPACING_SCALE
+
+
+def test_news_card_exposes_the_four_states(qtbot: QtBot) -> None:
+    """La tarjeta migrada ya no escribe sus estados a mano."""
+    card = NewsCard(_item("a", TOPIC_IDS[0]), _topic(), datetime.now(UTC))
+    qtbot.addWidget(card)
+    sheet = card.styleSheet()
+
+    for state in (":hover", ":focus", ":pressed"):
+        assert f"QWidget#{CARD_OBJECT_NAME}{state}" in sheet
+
+
+def test_featured_card_minimum_height_is_on_the_scale(qtbot: QtBot) -> None:
+    """El mínimo de 180 px que estaba escrito a mano sale de la escala.
+
+    Una altura de componente no tiene por qué ser un peldaño de la escala de
+    espaciado, pero sí tiene que ser múltiplo de ``SPACE_XS``.
+    """
+    card = FeaturedCard()
+    qtbot.addWidget(card)
+
+    assert card.minimumHeight() % SPACE_XS == 0
+
+
+def test_featured_card_chip_keeps_the_global_padding(qtbot: QtBot) -> None:
+    """El chip con color ya no fuerza su propio padding 6/10."""
+    card = FeaturedCard()
+    qtbot.addWidget(card)
+    card.set_items([_item("a", TOPIC_IDS[0])], {TOPIC_IDS[0]: _topic()})
+
+    assert "padding" not in card._topic_chip.styleSheet()
+    assert card._topic_chip.text() == "Tema"
 
 
 @pytest.mark.parametrize(

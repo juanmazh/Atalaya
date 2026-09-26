@@ -13,17 +13,21 @@ from PySide6.QtWidgets import (
 )
 
 from ..theme.icons import load_icon
-from ..theme.tokens import RADIUS, with_alpha
+from ..theme.sheets import card_header_sheet
+from ..theme.tokens import (
+    CARD_HEADER_HEIGHT,
+    CONTROL_TINT_ALPHA,
+    ICON_MEDIUM,
+    SPACE_MD,
+    SPACE_XS,
+)
 from .state_view import StateView
 
-HEADER_HEIGHT = 64
-HEADER_MARGINS = 16
-HEADER_VERTICAL_MARGINS = 8
-BODY_MARGINS = 16
-CONTENT_SPACING = 8
-HEADER_ACCENT_ALPHA = 0.12
-BORDER_RADIUS_ADJUSTMENT = 1
-ICON_SIZE = 20
+HEADER_OBJECT_NAME = "CardHeader"
+HEADER_PADDING_HORIZONTAL = SPACE_MD
+HEADER_PADDING_VERTICAL = SPACE_XS
+BODY_PADDING = SPACE_MD
+CONTENT_SPACING = SPACE_XS
 LOADING_TEXT = "Cargando\u2026"
 
 
@@ -52,7 +56,7 @@ class Card(QFrame):
         self._content_page = QWidget(self._stack)
         self._content_layout = QVBoxLayout(self._content_page)
         self._content_layout.setContentsMargins(
-            BODY_MARGINS, BODY_MARGINS, BODY_MARGINS, BODY_MARGINS
+            BODY_PADDING, BODY_PADDING, BODY_PADDING, BODY_PADDING
         )
         self._content_layout.setSpacing(CONTENT_SPACING)
         self._stack.addWidget(self._content_page)
@@ -72,14 +76,14 @@ class Card(QFrame):
         icon: str | None,
     ) -> QWidget:
         header = QWidget(self)
-        header.setObjectName("CardHeader")
-        header.setFixedHeight(HEADER_HEIGHT)
+        header.setObjectName(HEADER_OBJECT_NAME)
+        header.setFixedHeight(CARD_HEADER_HEIGHT)
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(
-            HEADER_MARGINS,
-            HEADER_VERTICAL_MARGINS,
-            HEADER_MARGINS,
-            HEADER_VERTICAL_MARGINS,
+            HEADER_PADDING_HORIZONTAL,
+            HEADER_PADDING_VERTICAL,
+            HEADER_PADDING_HORIZONTAL,
+            HEADER_PADDING_VERTICAL,
         )
         header_layout.setSpacing(CONTENT_SPACING)
 
@@ -88,16 +92,13 @@ class Card(QFrame):
         title_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         if accent is not None:
             title_label.setStyleSheet(f"color: {accent};")
+            header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             header.setStyleSheet(
-                "QWidget#CardHeader { "
-                f"background-color: {with_alpha(accent, HEADER_ACCENT_ALPHA)}; "
-                f"border-top-left-radius: {RADIUS - BORDER_RADIUS_ADJUSTMENT}px; "
-                f"border-top-right-radius: {RADIUS - BORDER_RADIUS_ADJUSTMENT}px; "
-                "}"
+                card_header_sheet(HEADER_OBJECT_NAME, accent, tint_alpha=CONTROL_TINT_ALPHA)
             )
             if icon is not None:
                 icon_label = QLabel(header)
-                icon_label.setPixmap(load_icon(icon, accent, ICON_SIZE, self.devicePixelRatioF()))
+                icon_label.setPixmap(load_icon(icon, accent, ICON_MEDIUM, self.devicePixelRatioF()))
                 header_layout.addWidget(icon_label)
         header_layout.addWidget(title_label)
 

@@ -3,17 +3,18 @@
 from datetime import datetime
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QDesktopServices, QMouseEvent
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ....config import Topic
 from ....services.news.models import NewsItem
+from ...components.clickable_card import CARD_PADDING, ClickableCard, passthrough
 from ...components.elided_label import ElidedLabel
-from ...theme.tokens import COLORS, RADIUS
+from ...theme.sheets import fill_sheet
+from ...theme.tokens import ACCENT_BAR_WIDTH, COLORS, SPACE_XS
 
-BAR_WIDTH = 4
-CARD_MARGINS = (12, 10, 12, 10)
-CARD_SPACING = 4
+CARD_OBJECT_NAME = "NewsCard"
+ACCENT_BAR_NAME = "NewsAccentBar"
 UNKNOWN_SOURCE = "Fuente desconocida"
 NEW_BADGE_TEXT = "NUEVO"
 MINUTE_SECONDS = 60
@@ -36,7 +37,7 @@ def format_relative_time(dt: datetime, now: datetime) -> str:
     return f"hace {days} d"
 
 
-class NewsCard(QFrame):
+class NewsCard(ClickableCard):
     """Muestra una noticia y abre su origen al hacer click."""
 
     def __init__(
@@ -47,33 +48,31 @@ class NewsCard(QFrame):
         is_new: bool = False,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
+        super().__init__(CARD_OBJECT_NAME, parent=parent)
         self._item = item
-        self.setObjectName("NewsCard")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet(self._stylesheet())
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(*CARD_MARGINS)
-        layout.setSpacing(CARD_SPACING)
+        layout.setContentsMargins(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING)
+        layout.setSpacing(SPACE_XS)
 
         accent_bar = QFrame(self)
-        accent_bar.setFixedWidth(BAR_WIDTH)
-        accent_bar.setStyleSheet(f"background-color: {topic.color}; border-radius: 2px;")
-        self._pass_mouse_events(accent_bar)
+        accent_bar.setObjectName(ACCENT_BAR_NAME)
+        accent_bar.setFixedWidth(ACCENT_BAR_WIDTH)
+        accent_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        accent_bar.setStyleSheet(fill_sheet(ACCENT_BAR_NAME, topic.color))
+        passthrough(accent_bar)
         layout.addWidget(accent_bar)
 
         text_layout = QVBoxLayout()
         text_layout.setContentsMargins(0, 0, 0, 0)
-        text_layout.setSpacing(CARD_SPACING)
+        text_layout.setSpacing(SPACE_XS)
         self._title = ElidedLabel(item.title, max_lines=2, parent=self)
-        self._pass_mouse_events(self._title)
+        passthrough(self._title)
         text_layout.addWidget(self._title)
 
         metadata = QHBoxLayout()
         metadata.setContentsMargins(0, 0, 0, 0)
-        metadata.setSpacing(CARD_SPACING)
+        metadata.setSpacing(SPACE_XS)
         source = item.source or UNKNOWN_SOURCE
         source_label = QLabel(source, self)
         source_label.setProperty("role", "muted")
@@ -82,7 +81,7 @@ class NewsCard(QFrame):
         time_label = QLabel(format_relative_time(item.published, now), self)
         time_label.setProperty("role", "muted")
         for label in (source_label, separator_label, time_label):
-            self._pass_mouse_events(label)
+            passthrough(label)
             metadata.addWidget(label)
         metadata.addStretch()
 
@@ -90,28 +89,11 @@ class NewsCard(QFrame):
             badge = QLabel(NEW_BADGE_TEXT, self)
             badge.setProperty("role", "muted")
             badge.setStyleSheet(f"color: {COLORS['success']}; font-weight: 700;")
-            self._pass_mouse_events(badge)
+            passthrough(badge)
             metadata.addWidget(badge)
         text_layout.addLayout(metadata)
         layout.addLayout(text_layout, 1)
 
-    def _stylesheet(self) -> str:
-        return (
-            f"QFrame#NewsCard {{ background-color: {COLORS['surface']}; "
-            f"border: 1px solid {COLORS['border']}; "
-            f"border-radius: {RADIUS}px; }}"
-            f"QFrame#NewsCard:hover {{ background-color: {COLORS['surface_alt']}; "
-            f"border-color: {COLORS['border']}; }}"
-        )
-
-    @staticmethod
-    def _pass_mouse_events(widget: QWidget) -> None:
-        widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+    def activate(self) -> None:
         """Abre el enlace de la noticia con el botón principal."""
-        if event.button() == Qt.MouseButton.LeftButton:
-            QDesktopServices.openUrl(self._item.url)
-            event.accept()
-            return
-        super().mouseReleaseEvent(event)
+        QDesktopServices.openUrl(self._item.url)

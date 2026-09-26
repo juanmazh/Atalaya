@@ -3,34 +3,35 @@
 from datetime import UTC, datetime
 
 from PySide6.QtCore import QEasingCurve, QEvent, QPropertyAnimation, Qt, QTimer
-from PySide6.QtGui import QDesktopServices, QMouseEvent
-from PySide6.QtWidgets import (
-    QFrame,
-    QGraphicsOpacityEffect,
-    QHBoxLayout,
-    QLabel,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QGraphicsOpacityEffect, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from ....config import Topic
 from ....services.news.models import NewsItem
 from ...components.chip import Chip
+from ...components.clickable_card import CARD_PADDING, ClickableCard, passthrough
 from ...components.elided_label import ElidedLabel
-from ...theme.tokens import COLORS, RADIUS
+from ...theme.sheets import CardSurface
+from ...theme.tokens import BORDER_FOCUS, BORDER_SUBTLE, COLORS, SPACE_XS
 from .news_card import format_relative_time
 
+CARD_OBJECT_NAME = "FeaturedNewsCard"
 MAX_ITEMS = 5
 FADE_DURATION_MS = 250
 SECONDS_TO_MS = 1000
 FADE_OUT = 1
 FADE_IN = 2
 IDLE = 0
-CARD_MARGINS = 16
-CARD_SPACING = 8
+MINIMUM_HEIGHT = 23 * SPACE_XS
+
+FEATURED_SURFACE = CardSurface(
+    background=COLORS["surface_alt"],
+    border=BORDER_SUBTLE,
+    border_hover=BORDER_FOCUS,
+)
 
 
-class FeaturedCard(QFrame):
+class FeaturedCard(ClickableCard):
     """Muestra una noticia destacada y rota entre las más recientes."""
 
     def __init__(
@@ -38,22 +39,14 @@ class FeaturedCard(QFrame):
         rotation_seconds: int = 12,
         parent: QWidget | None = None,
     ) -> None:
-        super().__init__(parent)
+        super().__init__(CARD_OBJECT_NAME, FEATURED_SURFACE, parent)
         self._items: list[NewsItem] = []
         self._topics: dict[str, Topic] = {}
         self._current_index = 0
         self._rotation_seconds = rotation_seconds
         self._paused = False
         self._fade_phase = IDLE
-        self.setObjectName("FeaturedNewsCard")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(180)
-        self.setStyleSheet(
-            f"QFrame#FeaturedNewsCard {{ background-color: {COLORS['surface_alt']}; "
-            f"border: 1px solid {COLORS['border']}; border-radius: {RADIUS}px; }}"
-            f"QFrame#FeaturedNewsCard:hover {{ border-color: {COLORS['accent']}; }}"
-        )
+        self.setMinimumHeight(MINIMUM_HEIGHT)
         self._build_ui()
 
         self._effect = QGraphicsOpacityEffect(self)
@@ -69,8 +62,8 @@ class FeaturedCard(QFrame):
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(CARD_MARGINS, CARD_MARGINS, CARD_MARGINS, CARD_MARGINS)
-        layout.setSpacing(CARD_SPACING)
+        layout.setContentsMargins(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING)
+        layout.setSpacing(SPACE_XS)
 
         self._topic_chip = Chip("", parent=self)
         self._topic_chip.setCheckable(False)
@@ -92,7 +85,7 @@ class FeaturedCard(QFrame):
         layout.addLayout(footer)
 
         for widget in (self._topic_chip, self._title, self._metadata, self._indicator):
-            widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            passthrough(widget)
 
     def set_items(
         self,
@@ -130,12 +123,8 @@ class FeaturedCard(QFrame):
         item = self._items[self._current_index]
         topic = self._topics.get(item.topic_id)
         topic_name = topic.name if topic is not None else item.topic_id
-        topic_color = topic.color if topic is not None else COLORS["accent"]
+        self._topic_chip.set_accent(topic.color if topic is not None else COLORS["accent"])
         self._topic_chip.setText(topic_name)
-        self._topic_chip.setStyleSheet(
-            f"QPushButton#Chip {{ background-color: {COLORS['surface']}; "
-            f"border: 1px solid {topic_color}; color: {COLORS['text']}; padding: 6px 10px; }}"
-        )
         self._title.set_full_text(item.title)
         self._metadata.setText(
             f"{item.source or 'Fuente desconocida'} · {format_relative_time(item.published, now)}"
@@ -181,10 +170,7 @@ class FeaturedCard(QFrame):
         self._restart_timer()
         super().leaveEvent(event)
 
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+    def activate(self) -> None:
         """Abre la noticia destacada con el botón principal."""
-        if event.button() == Qt.MouseButton.LeftButton and self._items:
+        if self._items:
             QDesktopServices.openUrl(self._items[self._current_index].url)
-            event.accept()
-            return
-        super().mouseReleaseEvent(event)

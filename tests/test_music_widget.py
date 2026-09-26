@@ -13,8 +13,9 @@ from pydesktop.config import Prefs
 from pydesktop.core.images import ImageLoader
 from pydesktop.services.youtube.models import VideoResult
 from pydesktop.services.youtube.search import YouTubeSearchClient
+from pydesktop.ui.theme.tokens import CONTROL_LARGE, SPACE_XS, TOUCH_TARGET
 from pydesktop.ui.widgets.music.music_widget import MusicWidget
-from pydesktop.ui.widgets.music.result_item import ResultItem
+from pydesktop.ui.widgets.music.result_item import CARD_OBJECT_NAME, ResultItem
 
 
 class _FakePlayer(QWidget):
@@ -118,6 +119,37 @@ def test_result_item_click_behavior(qtbot: QtBot) -> None:
     QTest.mouseClick(add_button, Qt.MouseButton.LeftButton)
     assert added == [video]
     assert played == [video]
+
+
+def test_result_item_reaches_the_touch_targets(qtbot: QtBot) -> None:
+    """El botón de añadir mide 48 px y la fila completa no baja de 44."""
+    item = ResultItem(_video("result"), _FakeImages(), lambda _v: None, lambda _v: None)
+    qtbot.addWidget(item)
+    item.show()
+
+    add_button = item.findChild(QPushButton)
+    assert add_button is not None
+    assert add_button.width() == CONTROL_LARGE
+    assert add_button.height() == CONTROL_LARGE
+    assert item.minimumHeight() >= TOUCH_TARGET
+    assert item.height() >= TOUCH_TARGET
+
+
+def test_result_item_spacing_comes_from_the_scale(qtbot: QtBot) -> None:
+    """El espaciado de la fila dejó de ser una constante local."""
+    item = ResultItem(_video("result"), _FakeImages(), lambda _v: None, lambda _v: None)
+    qtbot.addWidget(item)
+
+    assert item.layout().spacing() == SPACE_XS
+
+
+def test_result_item_exposes_the_four_states(qtbot: QtBot) -> None:
+    """La fila migrada ya no escribe su hover a mano."""
+    item = ResultItem(_video("result"), _FakeImages(), lambda _v: None, lambda _v: None)
+    qtbot.addWidget(item)
+
+    for state in (":hover", ":focus", ":pressed"):
+        assert f"QWidget#{CARD_OBJECT_NAME}{state}" in item.styleSheet()
 
 
 def test_music_widget_search_play_and_queue(qtbot: QtBot) -> None:
