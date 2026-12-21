@@ -50,7 +50,9 @@ class NewsWidget(Card):
         aggregator: NewsAggregator,
         prefs: Prefs,
         persist_prefs: Callable[[], None],
+        open_settings: Callable[[], None] | None = None,
     ) -> None:
+        self._open_settings = open_settings
         super().__init__(
             "Noticias",
             accent=WIDGET_ACCENTS["news"],
@@ -82,9 +84,13 @@ class NewsWidget(Card):
         self._last_update_label = QLabel("Sin actualizar", self)
         self._last_update_label.setProperty("role", "muted")
         self._refresh_button = self._action_button("refresh", "Actualizar ahora")
-        self._settings_button = self._action_button("settings", "Editar temas")
+        if self._open_settings is None:
+            self._settings_button = self._action_button("settings", "Editar temas")
+            self._settings_button.clicked.connect(self._open_topics_dialog)
+        else:
+            self._settings_button = self._action_button("settings", "Ajustes de Noticias")
+            self._settings_button.clicked.connect(self._handle_settings_clicked)
         self._refresh_button.clicked.connect(self._handle_refresh_clicked)
-        self._settings_button.clicked.connect(self._open_topics_dialog)
         actions = self.header_actions_layout()
         actions.addWidget(self._last_update_label)
         actions.addWidget(self._refresh_button)
@@ -288,6 +294,10 @@ class NewsWidget(Card):
                 widget.setParent(None)
                 widget.deleteLater()
         self._news_cards.clear()
+
+    def _handle_settings_clicked(self, _checked: bool = False) -> None:
+        if self._open_settings is not None:
+            self._open_settings()
 
     def _open_topics_dialog(self) -> None:
         dialog = TopicsDialog(self._prefs.news.topics, self)

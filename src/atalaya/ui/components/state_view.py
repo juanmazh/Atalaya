@@ -61,9 +61,12 @@ class StateView(QWidget):
         """Cambia el mensaje de la vista."""
         self._message_label.setText(message)
 
-    def set_retry_callback(self, callback: Callable[[], None] | None) -> None:
-        """Configura la acción opcional de reintento."""
+    def set_retry_callback(
+        self, callback: Callable[[], None] | None, text: str = BUTTON_TEXT
+    ) -> None:
+        """Configura la acción opcional del botón y su texto (por defecto, reintentar)."""
         self._retry_callback = callback
+        self._retry_button.setText(text)
         self._retry_button.setVisible(callback is not None)
 
     @Slot(bool)

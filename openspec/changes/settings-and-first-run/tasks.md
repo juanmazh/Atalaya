@@ -8,26 +8,26 @@
 
 ## 2. Ventana de Ajustes
 
-- [ ] 2.1 Páginas General, Pantalla, Música, Noticias y AoE2 con `load` y `apply`, y el diálogo con
+- [x] 2.1 Páginas General, Pantalla, Música, Noticias y AoE2 con `load` y `apply`, y el diálogo con
   barra lateral, Guardar y Cancelar.
-- [ ] 2.2 Identificador de pantallas de 3 s.
-- [ ] 2.3 Comprobar la clave en un worker y guardarla en el llavero.
+- [x] 2.2 Identificador de pantallas de 3 s.
+- [x] 2.3 Comprobar la clave en un worker y guardarla en el llavero.
 
 ## 3. Ventana principal
 
-- [ ] 3.1 Construcción por módulos con proporciones relativas y `rebuild()`.
-- [ ] 3.2 Engranaje en cada tarjeta y `Ctrl+,`, y engranaje de Noticias configurable.
-- [ ] 3.3 Aplicar ajustes: reconstruir, mover de pantalla y regenerar la hoja con la escala.
-- [ ] 3.4 Música sin clave con el botón Configurar clave.
+- [x] 3.1 Construcción por módulos con proporciones relativas y `rebuild()`.
+- [x] 3.2 Engranaje en cada tarjeta y `Ctrl+,`, y engranaje de Noticias configurable.
+- [x] 3.3 Aplicar ajustes: reconstruir, mover de pantalla y regenerar la hoja con la escala.
+- [x] 3.4 Música sin clave con el botón Configurar clave.
 
 ## 4. Primer arranque
 
-- [ ] 4.1 Asistente con las páginas reutilizadas y lanzado desde `app.main`.
+- [x] 4.1 Asistente con las páginas reutilizadas y lanzado desde `app.main`.
 
 ## 5. Documentación y verificación
 
-- [ ] 5.1 README: clave de YouTube desde Ajustes, y `.env` solo en Desarrollo.
-- [ ] 5.2 `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`.
+- [x] 5.1 README: clave de YouTube desde Ajustes, y `.env` solo en Desarrollo.
+- [x] 5.2 `uv run ruff check . && uv run ruff format --check . && uv run pytest -q`.
 - [ ] 5.3 Verificación manual a pantalla completa en la pantalla del portátil: asistente con tres
   monitores y sus números, cambio de pantalla en caliente, apagar y encender módulos, clave
   inválida y válida y búsqueda, arranque con Windows comprobando el registro, y recorrido con Tab

@@ -5,15 +5,22 @@ import logging
 import sys
 from functools import partial
 
+import httpx
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QThreadPool
 from PySide6.QtGui import QKeySequence, QScreen, QShortcut
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QDialog, QMainWindow
 
-from .config import Settings, load_prefs, save_prefs
+from .config import Prefs, Settings, load_prefs, save_prefs
+from .core import autostart
+from .core.autostart import WindowsRunRegistry
 from .core.http import create_http_client
 from .core.logging_setup import setup_logging
 from .core.paths import migrate_legacy_prefs
+from .core.secrets import KeyringSecretStore, SecretStore
 from .ui.main_window import MainWindow
+from .ui.settings.first_run import FirstRunWizard
+from .ui.settings.screens import available_screens
+from .ui.settings.settings_dialog import copy_prefs_into
 from .ui.theme.qss import build_stylesheet
 
 LOGGER = logging.getLogger(__name__)
@@ -36,6 +43,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _run_first_run_wizard(
+    prefs: Prefs, http: httpx.Client, secret_store: SecretStore, env_key: str | None
+) -> None:
+    """Muestra el asistente; saltarlo también lo da por hecho para no repetirlo."""
+    wizard = FirstRunWizard(
+        prefs, http=http, secret_store=secret_store, env_key=env_key, screens=available_screens
+    )
+    if wizard.exec() == QDialog.DialogCode.Accepted:
+        try:
+            wizard.commit_secrets()
+        except Exception:
+            LOGGER.warning("No se pudo guardar la clave de YouTube en el llavero", exc_info=True)
+        copy_prefs_into(prefs, wizard.result_prefs())
+    prefs.ui.first_run_done = True
+    save_prefs(prefs)
+
+
 def _toggle_full_screen(window: QMainWindow) -> None:
     if window.isFullScreen():
         window.showNormal()
@@ -43,11 +67,13 @@ def _toggle_full_screen(window: QMainWindow) -> None:
         window.showFullScreen()
 
 
-def _install_shortcuts(window: QMainWindow) -> None:
+def _install_shortcuts(window: MainWindow) -> None:
     fullscreen_shortcut = QShortcut(QKeySequence("F11"), window)
     quit_shortcut = QShortcut(QKeySequence("Ctrl+Q"), window)
+    settings_shortcut = QShortcut(QKeySequence("Ctrl+,"), window)
     fullscreen_shortcut.activated.connect(partial(_toggle_full_screen, window))
     quit_shortcut.activated.connect(window.close)
+    settings_shortcut.activated.connect(window.open_settings)
 
 
 def _select_screen(
@@ -110,14 +136,21 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     settings = Settings()
+    secret_store = KeyringSecretStore()
+    registry = WindowsRunRegistry() if autostart.is_supported() else None
     application.setStyleSheet(build_stylesheet(prefs.ui.ui_scale))
     with create_http_client() as http:
+        if not prefs.ui.first_run_done:
+            _run_first_run_wizard(prefs, http, secret_store, settings.youtube_api_key)
+            application.setStyleSheet(build_stylesheet(prefs.ui.ui_scale))
         screen = _select_screen(application, arguments.screen, prefs.ui.screen_index)
         window = MainWindow(
             prefs,
             settings,
             http,
             partial(save_prefs, prefs),
+            secret_store=secret_store,
+            registry=registry,
         )
         window.setScreen(screen)
         _install_shortcuts(window)

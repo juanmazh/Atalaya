@@ -27,27 +27,42 @@ poca densidad. Tres tarjetas en pantalla completa:
 uv sync
 ```
 
-Opcionalmente, copia `.env.example` a `.env` para la búsqueda en YouTube:
+La primera vez que arranca, un asistente te pregunta qué tarjetas quieres ver, en qué pantalla se
+abre y, si quieres buscar música, tu clave de YouTube. Todo se puede cambiar después en **Ajustes**.
 
-```bash
-copy .env.example .env
-```
+## Clave de YouTube
 
-## API key de YouTube
-
-Solo la búsqueda de vídeos necesita credenciales; Noticias y AoE2 funcionan sin key.
+Solo la búsqueda de canciones necesita una clave. El reproductor, la radio, Noticias y AoE2 funcionan
+sin ella. Cada persona usa la suya, que es gratuita:
 
 1. Entra en [Google Cloud Console](https://console.cloud.google.com/) y crea un proyecto.
 2. Habilita la API **YouTube Data API v3**.
 3. Ve a **Credenciales → Crear credenciales → Clave de API**.
-4. **Restringe la clave** a esa única API (y, si quieres, a tu IP).
-5. Pégala en `.env`:
+4. **Restringe la clave** a esa única API.
+5. En Atalaya, abre **Ajustes → Música** (el engranaje de la tarjeta o `Ctrl+,`), pégala, pulsa
+   **Comprobar** y después **Guardar**.
 
-   ```dotenv
-   ATALAYA_YOUTUBE_API_KEY=tu_clave_aquí
-   ```
+La clave se guarda en el **Administrador de credenciales de Windows**, nunca en un archivo. La cuota
+gratuita da para unas 100 búsquedas al día, y las consultas repetidas se sirven de caché.
 
-La cuota gratuita da unas 100 búsquedas al día; las consultas repetidas se sirven de caché.
+Para desarrollar también puedes ponerla en un `.env` (copia `.env.example`). Si existe, manda sobre la
+guardada en Ajustes:
+
+```dotenv
+ATALAYA_YOUTUBE_API_KEY=tu_clave_aquí
+```
+
+## Ajustes
+
+Cada tarjeta tiene un engranaje que abre sus ajustes, y `Ctrl+,` abre la ventana desde cualquier
+sitio. Al guardar, las tarjetas se recargan sin reiniciar la app.
+
+- **General**: qué tarjetas ver (Música, Noticias y AoE2) y arrancar con Windows.
+- **Pantalla**: en qué monitor se abre (con **Identificar**, cada pantalla muestra su número) y el
+  tamaño de la interfaz.
+- **Música**: la clave de YouTube, buscar solo música y cuántos resultados traer.
+- **Noticias**: los temas que se ven, el editor de temas y cada cuánto se actualiza.
+- **AoE2**: clasificación mundial o de España, cuántos jugadores del top y los perfiles que sigues.
 
 ## Arranque
 
@@ -64,28 +79,17 @@ run.bat --windowed
 run.bat --screen 1
 ```
 
-## Elegir pantalla
+## Elegir pantalla desde la terminal
 
-Primero mira los índices disponibles:
+La pantalla se elige en **Ajustes → Pantalla**. Para desarrollar también puedes listar los índices y
+forzar uno al arrancar:
 
 ```bash
 uv run python -m atalaya --list-screens
+uv run python -m atalaya --screen 1
 ```
 
-```
-0: \\.\DISPLAY1 (1920×1080)
-1: \\.\DISPLAY2 (2560×1440)
-```
-
-Los índices empiezan en 0 y no tienen por qué coincidir con los números de monitor de Windows.
-Para fijar una pantalla de forma permanente, ponla en `prefs.json`:
-
-```json
-{ "ui": { "screen_index": 1, "ui_scale": 1.0 } }
-```
-
-La prioridad es: `--screen N`, luego `ui.screen_index` y, si no, la pantalla principal.
-`ui_scale` multiplica todos los tamaños de letra del tema (por ejemplo `1.25` para verlo todo más grande).
+La prioridad es `--screen N`, después la de Ajustes y, si no hay ninguna, la pantalla principal.
 
 ## prefs.json
 
@@ -96,7 +100,8 @@ por defecto la primera vez que arranca la app:
 %LOCALAPPDATA%\Atalaya\prefs.json
 ```
 
-Ahí se guardan la pantalla y la escala de la interfaz, el volumen, la radio automática del widget de
+Todo lo que cambias en Ajustes acaba ahí, salvo la clave de YouTube y el arranque con Windows. Se
+guardan los módulos visibles (`modules`), la pantalla y la escala de la interfaz, el volumen, la radio automática del widget de
 Música (`music.autoplay_radio`, marcada por defecto: al acabar la cola sigue con canciones parecidas),
 los temas de noticias con su color y sus intervalos de refresco, y los `watch_profile_ids` de AoE2
 (las cuentas que salen fijadas arriba). El archivo se escribe de forma atómica, así que se puede
@@ -110,15 +115,14 @@ El registro está en `%LOCALAPPDATA%\Atalaya\Logs\atalaya.log` (1 MB × 3 rotaci
 
 ## Arrancar con Windows
 
-1. Pulsa `Win + R`, escribe `shell:startup` y dale a Enter.
-2. Crea un acceso directo a `run.bat` dentro de esa carpeta.
-
-Como `run.bat` usa `pythonw`, la app arranca sin consola. Si algo falla, mira el log.
+Actívalo en **Ajustes → General → Arrancar con Windows**. Atalaya se añade a los programas de inicio
+de tu usuario y aparece en **Administrador de tareas → Inicio**, desde donde también puedes quitarlo.
 
 ## Atajos
 
 | Atajo | Acción |
 |---|---|
+| `Ctrl+,` | Abre los Ajustes |
 | `F11` | Alterna pantalla completa y ventana normal |
 | `Ctrl+Q` | Cierra la aplicación |
 

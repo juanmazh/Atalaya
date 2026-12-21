@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QPoint, QSize, Qt, Slot
+from PySide6.QtCore import QPoint, QSize, Qt, Signal, Slot
 from PySide6.QtGui import QBrush, QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from ....config import Prefs
 from ....core.images import ImageLoader
 from ....core.workers import run_in_thread
+from ....services.youtube.api import MISSING_KEY_TEXT
 from ....services.youtube.models import VideoResult
 from ....services.youtube.queue import PlayQueue
 from ....services.youtube.search import YouTubeSearchClient
@@ -53,7 +54,8 @@ PAUSED_STATE = "paused"
 WIDGET_SPACING = SPACE_XS
 SCROLL_CONTENT_NAME = "ScrollAreaContent"
 SEARCH_PLACEHOLDER = "Buscar en YouTube"
-MISSING_KEY_MESSAGE = "Añade ATALAYA_YOUTUBE_API_KEY a tu .env"
+MISSING_KEY_MESSAGE = MISSING_KEY_TEXT
+CONFIGURE_KEY_TEXT = "Configurar clave"
 EMPTY_RESULTS_MESSAGE = "Busca un artista o una canción"
 SEARCHING_MESSAGE = "Buscando…"
 SEARCH_ERROR_MESSAGE = "No se pudo buscar en YouTube"
@@ -81,6 +83,8 @@ RADIO_THUMBNAIL_HEIGHT = 27
 
 class MusicWidget(QWidget):
     """Compone el reproductor, los controles, la búsqueda y la cola o la radio."""
+
+    settings_requested = Signal()
 
     def __init__(
         self,
@@ -230,6 +234,7 @@ class MusicWidget(QWidget):
         self._results_stack.addWidget(self._empty_view)
 
         self._missing_key_view = StateView("!", MISSING_KEY_MESSAGE, self._results_stack)
+        self._missing_key_view.set_retry_callback(self.settings_requested.emit, CONFIGURE_KEY_TEXT)
         self._results_stack.addWidget(self._missing_key_view)
 
         self._searching_view = StateView("…", SEARCHING_MESSAGE, self._results_stack)

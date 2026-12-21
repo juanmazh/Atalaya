@@ -12,6 +12,9 @@ QUOTA_ERROR_REASON = "quotaExceeded"
 THUMBNAIL_SIZES = ("medium", "default")
 
 
+MISSING_KEY_TEXT = "Añade tu clave de YouTube en Ajustes para buscar"
+
+
 class YouTubeError(Exception):
     """Error legible del servicio de YouTube."""
 
@@ -45,7 +48,7 @@ def request_json(
     """
     key = clean_api_key(api_key)
     if key is None:
-        raise MissingApiKeyError("Añade ATALAYA_YOUTUBE_API_KEY a tu .env")
+        raise MissingApiKeyError(MISSING_KEY_TEXT)
 
     try:
         response = http.get(f"{API_BASE}/{resource}", params={**params, "key": key})
