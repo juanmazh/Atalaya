@@ -17,7 +17,7 @@ _Captura con datos de ejemplo ficticios._
 
 ## Descargar
 
-**[Descargar Atalaya para Windows](https://github.com/juanmazh/atalaya/releases/latest)** (Windows 10
+**[Descargar Atalaya para Windows](https://github.com/juanmazh/atalaya/releases/latest/download/Atalaya-Setup.exe)** ([todas las versiones](https://github.com/juanmazh/atalaya/releases)) (Windows 10
 u 11, 64 bits). Descarga `Atalaya-Setup-x.y.z.exe` y sigue el asistente; no pide permisos de
 administrador. El instalador aún no está firmado, así que SmartScreen puede avisar: pulsa *Más
 información → Ejecutar de todas formas*. Junto a cada versión hay un `.sha256` para comprobar el

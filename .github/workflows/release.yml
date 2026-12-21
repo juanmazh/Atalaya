@@ -81,6 +81,8 @@ jobs:
           $hash = (Get-FileHash "dist\$setup" -Algorithm SHA256).Hash.ToLower()
           "$hash  $setup" | Out-File -Encoding ascii "dist\$setup.sha256"
           Get-Content "dist\$setup.sha256"
+          # Copia sin versión para el enlace fijo releases/latest/download/Atalaya-Setup.exe
+          Copy-Item "dist\$setup" "dist\Atalaya-Setup.exe"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -100,3 +102,4 @@ jobs:
           files: |
             dist/Atalaya-Setup-${{ steps.version.outputs.version }}.exe
             dist/Atalaya-Setup-${{ steps.version.outputs.version }}.exe.sha256
+            dist/Atalaya-Setup.exe
