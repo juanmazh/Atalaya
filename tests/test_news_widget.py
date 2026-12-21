@@ -22,7 +22,7 @@ from atalaya.ui.widgets.news.news_card import CARD_OBJECT_NAME, NewsCard, format
 from atalaya.ui.widgets.news.news_widget import NewsWidget
 from atalaya.ui.widgets.news.topics_dialog import TopicsDialog
 
-TOPIC_IDS = ("real-jaen", "ia", "informatica", "aoe")
+TOPIC_IDS = ("actualidad", "tecnologia", "ciencia", "videojuegos")
 LARGE_BATCH_SIZE = 30
 RESIZE_START = 200
 RESIZE_END = 700
@@ -171,12 +171,14 @@ def test_news_widget_renders_batch_and_filters_by_topic(qtbot: QtBot) -> None:
 
     qtbot.waitUntil(lambda: len(widget.findChildren(NewsCard)) == 3)
     assert aggregator.calls == 1
-    ia_chip = next(chip for chip in widget.findChildren(Chip) if chip.property("filterId") == "ia")
+    ia_chip = next(
+        chip for chip in widget.findChildren(Chip) if chip.property("filterId") == "tecnologia"
+    )
     ia_chip.click()
 
     qtbot.waitUntil(lambda: len(widget.findChildren(NewsCard)) == 1)
     assert ia_chip.isChecked()
-    assert {card._item.topic_id for card in widget.findChildren(NewsCard)} == {"ia"}
+    assert {card._item.topic_id for card in widget.findChildren(NewsCard)} == {"tecnologia"}
 
 
 def test_news_widget_resize_and_filter_does_not_overflow(qtbot: QtBot) -> None:

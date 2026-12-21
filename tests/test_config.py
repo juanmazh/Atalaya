@@ -15,8 +15,10 @@ def test_load_prefs_creates_defaults(tmp_prefs_path: Path) -> None:
     """Crea el archivo con los valores por defecto si no existe."""
     prefs = load_prefs(tmp_prefs_path)
 
+    expected = Prefs()
+    expected.ui.first_run_done = False
     assert tmp_prefs_path.exists()
-    assert prefs == Prefs()
+    assert prefs == expected
 
 
 def test_save_and_load_prefs_round_trip(tmp_prefs_path: Path) -> None:
@@ -161,3 +163,39 @@ def test_invalid_topic_color_raises_validation_error() -> None:
             color="no-es-un-color",
             enabled=True,
         )
+
+
+def test_existing_prefs_without_first_run_flag_skip_the_wizard(tmp_prefs_path: Path) -> None:
+    """Un prefs.json anterior al asistente no vuelve a mostrarlo."""
+    raw = json.loads(Prefs().model_dump_json())
+    del raw["ui"]["first_run_done"]
+    del raw["modules"]
+    tmp_prefs_path.write_text(json.dumps(raw), encoding="utf-8")
+
+    prefs = load_prefs(tmp_prefs_path)
+
+    assert prefs.ui.first_run_done is True
+    assert prefs.modules.enabled() == ("music", "news", "aoe2")
+
+
+def test_new_prefs_start_the_wizard(tmp_prefs_path: Path) -> None:
+    """Un archivo nuevo se guarda con el asistente pendiente."""
+    load_prefs(tmp_prefs_path)
+
+    assert load_prefs(tmp_prefs_path).ui.first_run_done is False
+
+
+def test_default_prefs_are_neutral() -> None:
+    """Los valores por defecto no llevan gustos personales."""
+    prefs = Prefs()
+
+    assert prefs.aoe2.watch_profile_ids == []
+    assert "real-jaen" not in {topic.id for topic in prefs.news.topics}
+
+
+def test_modules_enabled_keep_column_order() -> None:
+    """Los módulos activos salen en el orden de las columnas."""
+    prefs = Prefs()
+    prefs.modules.news = False
+
+    assert prefs.modules.enabled() == ("music", "aoe2")

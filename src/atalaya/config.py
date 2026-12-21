@@ -13,11 +13,29 @@ from .core.paths import PREFS_FILENAME, config_dir
 LOGGER = logging.getLogger(__name__)
 
 
+MODULE_ORDER = ("music", "news", "aoe2")
+
+
 class UiPrefs(BaseModel):
     """Preferencias generales de interfaz."""
 
     screen_index: int | None = None
     ui_scale: float = 1.0
+    # Un prefs.json de antes del asistente no trae la clave: se da por hecho, porque
+    # quien ya lo tenía configuró la app a mano. Solo un archivo nuevo arranca en False.
+    first_run_done: bool = True
+
+
+class ModulesPrefs(BaseModel):
+    """Qué tarjetas se muestran. Al menos una tiene que quedar activa."""
+
+    music: bool = True
+    news: bool = True
+    aoe2: bool = True
+
+    def enabled(self) -> tuple[str, ...]:
+        """Devuelve los módulos activos en el orden de las columnas."""
+        return tuple(name for name in MODULE_ORDER if getattr(self, name))
 
 
 class MusicPrefs(BaseModel):
@@ -43,34 +61,34 @@ class Topic(BaseModel):
 def _default_topics() -> list[Topic]:
     return [
         Topic(
-            id="real-jaen",
-            name="Real Jaén",
-            query='"Real Jaén"',
+            id="actualidad",
+            name="Actualidad",
+            query="actualidad OR última hora",
             lang="es",
             color="#3DDC97",
             enabled=True,
         ),
         Topic(
-            id="ia",
-            name="IA",
-            query='"inteligencia artificial" OR "IA generativa"',
+            id="tecnologia",
+            name="Tecnología",
+            query="tecnología OR inteligencia artificial OR ciberseguridad",
             lang="es",
             color="#7C9CFF",
             enabled=True,
         ),
         Topic(
-            id="informatica",
-            name="Informática",
-            query="informática OR programación OR ciberseguridad",
+            id="ciencia",
+            name="Ciencia",
+            query="ciencia OR investigación OR espacio",
             lang="es",
             color="#4FD1E8",
             enabled=True,
         ),
         Topic(
-            id="aoe",
-            name="Age of Empires",
-            query='"Age of Empires" OR AoE2',
-            lang="en",
+            id="videojuegos",
+            name="Videojuegos",
+            query="videojuegos OR gaming",
+            lang="es",
             color="#F5B84C",
             enabled=True,
         ),
@@ -88,7 +106,7 @@ class NewsPrefs(BaseModel):
 
 
 def _default_watch_profile_ids() -> list[int]:
-    return [3810018, 25193605]
+    return []
 
 
 class Aoe2Prefs(BaseModel):
@@ -112,6 +130,7 @@ class Prefs(BaseModel):
     """Conjunto completo de preferencias de Atalaya."""
 
     ui: UiPrefs = Field(default_factory=UiPrefs)
+    modules: ModulesPrefs = Field(default_factory=ModulesPrefs)
     music: MusicPrefs = Field(default_factory=MusicPrefs)
     news: NewsPrefs = Field(default_factory=NewsPrefs)
     aoe2: Aoe2Prefs = Field(default_factory=Aoe2Prefs)
@@ -138,6 +157,7 @@ def load_prefs(path: Path | None = None) -> Prefs:
     prefs_path = _resolve_prefs_path(path)
     if not prefs_path.exists():
         prefs = Prefs()
+        prefs.ui.first_run_done = False
         save_prefs(prefs, prefs_path)
         return prefs
 
