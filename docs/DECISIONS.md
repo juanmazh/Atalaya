@@ -45,3 +45,21 @@ copia el `prefs.json` de `%LOCALAPPDATA%\PyDesktop` si todavía no existe el nue
 antiguo. El `origin` del reproductor pasa a `https://atalaya.local`, que es igual de ficticio que el
 anterior. Las entradas anteriores de este archivo, `PLAN.md` y los cambios archivados de openspec
 conservan el nombre antiguo porque son historia.
+
+## 2026-12-21 — Distribución: PyInstaller onedir + Inno Setup, por usuario y sin firma
+
+Atalaya se distribuye como instalador de Windows publicado en GitHub Releases. El ejecutable se
+genera con PyInstaller en modo **onedir** y no onefile: onefile descomprime ~300 MB de Qt WebEngine
+en `%TEMP%` en cada arranque (lento y molesto para los antivirus) y además mete las DLL de Qt dentro
+del `.exe`, mientras que la LGPL de Qt pide que el usuario pueda sustituirlas. El instalador es Inno
+Setup, **por usuario** (`%LOCALAPPDATA%\Programs\Atalaya`, sin UAC), y su casilla de "abrir al
+iniciar sesión" escribe el mismo valor de la clave `Run` que Ajustes, para que ambos sitios vean el
+mismo estado. Desinstalar no borra preferencias ni la clave del llavero, para que actualizar no
+pierda la configuración.
+
+La v1 sale **sin firma de código**: un certificado cuesta dinero cada año y no tiene sentido antes
+de saber si alguien lo descarga. A cambio, cada versión publica su SHA-256 y la página explica el
+aviso de SmartScreen. Se revisará si hay usuarios reales (Azure Trusted Signing es la opción barata).
+
+La CI de Windows hace una prueba de humo antes de publicar: arranca el `.exe`, comprueba que sigue
+vivo a los 25 s y que el registro no tiene trazas, e instala y desinstala en silencio.

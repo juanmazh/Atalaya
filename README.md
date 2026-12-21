@@ -11,17 +11,31 @@ poca densidad. Tres tarjetas en pantalla completa:
 - **AoE2 en directo**: partidas en curso de los jugadores del top 250 de RM 1v1 (aoe2companion),
   con la clasificación vigilada y las cuentas que quieras seguir fijadas arriba.
 
-<!-- Captura: aquí va la imagen de la ventana, 1920x1080, PNG -->
+![Atalaya en una pantalla de 1920×1080](docs/img/atalaya.png)
 
-> _Captura pendiente._
+_Captura con datos de ejemplo ficticios._
 
-## Requisitos
+## Descargar
+
+**[Descargar Atalaya para Windows](https://github.com/juanmazh/atalaya/releases/latest/download/Atalaya-Setup.exe)** ([todas las versiones](https://github.com/juanmazh/atalaya/releases)) (Windows 10
+u 11, 64 bits). Descarga `Atalaya-Setup-x.y.z.exe` y sigue el asistente; no pide permisos de
+administrador. El instalador aún no está firmado, así que SmartScreen puede avisar: pulsa *Más
+información → Ejecutar de todas formas*. Junto a cada versión hay un `.sha256` para comprobar el
+archivo.
+
+Más información en [juanmazh.dev/atalaya](https://juanmazh.dev/atalaya).
+
+## Desde el código
+
+Si prefieres ejecutarlo desde el código fuente (o en Linux):
+
+### Requisitos
 
 - Windows 10 u 11 (también funciona en Linux, pero no es el objetivo).
 - [`uv`](https://docs.astral.sh/uv/getting-started/installation/), que se encarga también de
   Python 3.12: no hace falta instalar Python a mano.
 
-## Instalación
+### Instalación
 
 ```bash
 uv sync
@@ -135,6 +149,23 @@ uv run ruff check .               # lint
 uv run ruff format --check .      # formato
 ```
 
+### Generar el instalador
+
+El instalador se construye solo en GitHub Actions al subir una etiqueta `v*`
+(`.github/workflows/release.yml`), con una prueba de arranque del `.exe` y otra de instalación
+silenciosa antes de publicarlo en Releases. En local, en Windows:
+
+```powershell
+uv sync --group build
+uv run pyinstaller packaging/atalaya.spec --noconfirm   # dist\Atalaya\Atalaya.exe
+iscc /DAppVersion=0.1.0 packaging\atalaya.iss           # dist\Atalaya-Setup-0.1.0.exe (Inno Setup 6)
+```
+
+Para publicar una versión: sube `version` en `pyproject.toml`, haz merge y etiqueta
+(`git tag v0.2.0 && git push origin v0.2.0`). El icono sale de `src/atalaya/assets/atalaya.svg`;
+si lo cambias, regenera el `.ico` y las imágenes del instalador con
+`uv run python scripts/build_icon.py`.
+
 ## Créditos y limitaciones
 
 - **aoe2companion**: clasificación de RM 1v1 y WebSocket de partidas en curso.
@@ -147,4 +178,6 @@ uv run ruff format --check .      # formato
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). El instalador incluye Qt y PySide6 (LGPL v3) enlazados dinámicamente y sin
+modificar; los avisos de todas las dependencias están en
+[`packaging/THIRD-PARTY-NOTICES.txt`](packaging/THIRD-PARTY-NOTICES.txt).

@@ -1,0 +1,106 @@
+name: Release
+
+# En cada etiqueta v* genera el instalador de Windows y lo publica en Releases.
+# En los PR que tocan el empaquetado solo lo construye y lo deja como artefacto,
+# para saber que funciona antes de etiquetar.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/build_icon.py"
+      - "src/atalaya/assets/**"
+      - "src/atalaya/app.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Versión
+        id: version
+        run: |
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "La etiqueta $env:GITHUB_REF_NAME no coincide con la versión $version de pyproject.toml"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - run: uv sync --frozen --no-dev --group build
+
+      - name: Ejecutable (PyInstaller)
+        run: uv run --no-sync pyinstaller packaging/atalaya.spec --noconfirm
+
+      - name: Prueba de humo del ejecutable
+        run: |
+          $exe = "dist\Atalaya\Atalaya.exe"
+          $process = Start-Process -FilePath $exe -ArgumentList "--windowed" -PassThru
+          Start-Sleep -Seconds 25
+          if ($process.HasExited) { throw "Atalaya.exe se cerró al arrancar (código $($process.ExitCode))" }
+          Stop-Process -Id $process.Id -Force
+          # Un arranque correcto deja el registro; si no está, la prueba no ha probado nada.
+          $log = Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Filter atalaya.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $log) { throw "Atalaya.exe no escribió atalaya.log en $env:LOCALAPPDATA" }
+          Write-Host "Registro: $($log.FullName)"
+          Get-Content $log.FullName
+          if (Select-String -Path $log.FullName -Pattern "Traceback|ModuleNotFoundError|ImportError" -Quiet) { throw "El registro tiene errores" }
+
+      - name: Instalador (Inno Setup)
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" packaging\atalaya.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló" }
+
+      - name: Prueba de instalación silenciosa
+        run: |
+          $setup = "dist\Atalaya-Setup-${{ steps.version.outputs.version }}.exe"
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $installed = Join-Path $env:LOCALAPPDATA "Programs\Atalaya\Atalaya.exe"
+          if (-not (Test-Path $installed)) { throw "No se instaló en $installed" }
+          $uninstaller = Join-Path $env:LOCALAPPDATA "Programs\Atalaya\unins000.exe"
+          Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+
+      - name: Suma SHA-256
+        run: |
+          $setup = "Atalaya-Setup-${{ steps.version.outputs.version }}.exe"
+          $hash = (Get-FileHash "dist\$setup" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $setup" | Out-File -Encoding ascii "dist\$setup.sha256"
+          Get-Content "dist\$setup.sha256"
+          # Copia sin versión para el enlace fijo releases/latest/download/Atalaya-Setup.exe
+          Copy-Item "dist\$setup" "dist\Atalaya-Setup.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atalaya-Setup-${{ steps.version.outputs.version }}
+          path: |
+            dist/Atalaya-Setup-*.exe
+            dist/Atalaya-Setup-*.exe.sha256
+          retention-days: 14
+
+      - name: Publicar en Releases
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Atalaya ${{ steps.version.outputs.version }}
+          body_path: packaging/release-notes.md
+          generate_release_notes: true
+          files: |
+            dist/Atalaya-Setup-${{ steps.version.outputs.version }}.exe
+            dist/Atalaya-Setup-${{ steps.version.outputs.version }}.exe.sha256
+            dist/Atalaya-Setup.exe

@@ -21,6 +21,9 @@ dependencies = [
 atalaya = "atalaya.app:main"
 
 [dependency-groups]
+build = [
+    "pyinstaller>=6.22.3",
+]
 dev = [
     "pytest>=8",
     "pytest-qt>=4.4",

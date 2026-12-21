@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232C48"/>
+      <stop offset="1" stop-color="#131A2B"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="8" y="8" width="240" height="240" rx="56"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <!-- tres miradas desde lo alto: música, noticias y AoE2 -->
+  <path d="M128 92 L30 58 L30 96 Z" fill="#F28FB0"/>
+  <path d="M128 92 L100 24 L156 24 Z" fill="#8FA8FF"/>
+  <path d="M128 92 L226 58 L226 96 Z" fill="#F5C26B"/>
+  <!-- colina -->
+  <path d="M24 248 Q128 176 232 248 Z" fill="#2E3856"/>
+  <!-- torre con almenas -->
+  <path d="M84 84 h14 v-14 h14 v14 h10 v-14 h12 v14 h10 v-14 h14 v14 h14 v26 h-88 Z" fill="#E8ECF6"/>
+  <path d="M92 110 h72 l8 108 h-88 Z" fill="#E8ECF6"/>
+  <rect x="118" y="128" width="20" height="28" rx="10" fill="#131A2B"/>
+  <path d="M112 218 v-26 a16 16 0 0 1 32 0 v26 Z" fill="#131A2B"/>
+  <rect x="84" y="108" width="88" height="6" fill="#C9D0E4"/>
+  </g>
+</svg>

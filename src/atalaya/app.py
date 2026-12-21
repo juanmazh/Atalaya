@@ -7,13 +7,14 @@ from functools import partial
 
 import httpx
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QThreadPool
-from PySide6.QtGui import QKeySequence, QScreen, QShortcut
+from PySide6.QtGui import QIcon, QKeySequence, QScreen, QShortcut
 from PySide6.QtWidgets import QApplication, QDialog, QMainWindow
 
 from .config import Prefs, Settings, load_prefs, save_prefs
 from .core import autostart
 from .core.autostart import WindowsRunRegistry
 from .core.http import create_http_client
+from .core.identity import APP_NAME, ORGANIZATION, app_version, icon_path, set_windows_app_id
 from .core.logging_setup import setup_logging
 from .core.paths import migrate_legacy_prefs
 from .core.secrets import KeyringSecretStore, SecretStore
@@ -33,6 +34,7 @@ SHUTDOWN_TIMEOUT_MS = 15_000
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Analiza los argumentos de la línea de comandos."""
     parser = argparse.ArgumentParser(description="Atalaya")
+    parser.add_argument("--version", action="version", version=f"Atalaya {app_version()}")
     parser.add_argument("--windowed", action="store_true", help="Abre una ventana normal")
     parser.add_argument("--screen", type=int, metavar="N", help="Elige la pantalla por índice")
     parser.add_argument(
@@ -101,6 +103,8 @@ def _select_screen(
 
 
 def _write_screens(application: QApplication) -> None:
+    if sys.stdout is None:  # el .exe sin consola no tiene salida estándar
+        return
     sys.stdout.reconfigure(encoding="utf-8")
     for index, screen in enumerate(application.screens()):
         geometry = screen.geometry()
@@ -133,7 +137,13 @@ def main(argv: list[str] | None = None) -> int:
     import PySide6.QtWebEngineWidgets as webengine_widgets
 
     LOGGER.debug("Qt WebEngine cargado desde %s", webengine_widgets.__name__)
+    set_windows_app_id()
     application = QApplication([sys.argv[0]])
+    application.setApplicationName(APP_NAME)
+    application.setApplicationDisplayName(APP_NAME)
+    application.setOrganizationName(ORGANIZATION)
+    application.setApplicationVersion(app_version())
+    application.setWindowIcon(QIcon(str(icon_path())))
     prefs = load_prefs()
 
     if arguments.list_screens:
