@@ -31,8 +31,12 @@ def test_worker_success(qtbot: QtBot) -> None:
         on_error=errors.append,
     )
 
-    with qtbot.waitSignal(worker.signals.succeeded, timeout=2000):
-        pass
+    # Se espera al resultado y no a la señal: si el worker acaba antes de que
+    # ``waitSignal`` conecte, la señal ya se emitió y el test se la pierde. La
+    # referencia a ``worker`` tiene que seguir viva: sin ella sus señales se
+    # destruyen y el resultado encolado no llega.
+    qtbot.waitUntil(lambda: results != [], timeout=2000)
+    assert worker.signals is not None
 
     assert results == [42]
     assert callback_threads == [True]
@@ -49,8 +53,8 @@ def test_worker_error(qtbot: QtBot) -> None:
         on_error=errors.append,
     )
 
-    with qtbot.waitSignal(worker.signals.failed, timeout=2000):
-        pass
+    qtbot.waitUntil(lambda: errors != [], timeout=2000)
+    assert worker.signals is not None
 
     assert results == []
     assert errors == ["fallo controlado"]
