@@ -51,11 +51,12 @@ jobs:
           Start-Sleep -Seconds 25
           if ($process.HasExited) { throw "Atalaya.exe se cerró al arrancar (código $($process.ExitCode))" }
           Stop-Process -Id $process.Id -Force
-          $log = Join-Path $env:LOCALAPPDATA "Atalaya\Logs\atalaya.log"
-          if (Test-Path $log) {
-            Get-Content $log
-            if (Select-String -Path $log -Pattern "Traceback|ModuleNotFoundError" -Quiet) { throw "El registro tiene errores" }
-          }
+          # Un arranque correcto deja el registro; si no está, la prueba no ha probado nada.
+          $log = Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Filter atalaya.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $log) { throw "Atalaya.exe no escribió atalaya.log en $env:LOCALAPPDATA" }
+          Write-Host "Registro: $($log.FullName)"
+          Get-Content $log.FullName
+          if (Select-String -Path $log.FullName -Pattern "Traceback|ModuleNotFoundError|ImportError" -Quiet) { throw "El registro tiene errores" }
 
       - name: Instalador (Inno Setup)
         run: |
