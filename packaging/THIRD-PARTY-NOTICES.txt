@@ -1,0 +1,45 @@
+Atalaya — avisos de terceros
+============================
+
+Atalaya se distribuye bajo licencia MIT (ver LICENSE.txt). El instalador incluye
+el intérprete de Python y estas bibliotecas, cada una con su propia licencia.
+
+Qt for Python (PySide6, Shiboken6) y Qt 6, incluido Qt WebEngine (Chromium)
+  Licencia: GNU LGPL v3 (licenses/LGPL-3.0-only.txt, que se apoya en
+  licenses/GPL-3.0-only.txt). Copyright (C) The Qt Company Ltd. y colaboradores.
+  Atalaya usa Qt sin modificarlo y lo enlaza de forma dinámica: las DLL de Qt y
+  PySide6 están como archivos separados en la carpeta de instalación
+  (_internal\PySide6) y pueden sustituirse por otra versión compatible.
+  Código fuente: https://code.qt.io/cgit/pyside/pyside-setup.git/ y
+  https://download.qt.io/official_releases/qt/
+  Qt WebEngine incluye Chromium y otros componentes de terceros; sus avisos
+  están en https://doc.qt.io/qt-6/qtwebengine-licensing.html
+
+Python 3.12
+  Licencia: PSF License Agreement. https://docs.python.org/3/license.html
+
+Iconos Tabler Icons
+  Licencia: MIT. Copyright (c) 2020-2026 Paweł Kuna. https://tabler.io/icons
+
+Bibliotecas de Python
+  httpx, httpcore ............ BSD-3-Clause (Encode OSS Ltd.)
+  h11 ........................ MIT
+  anyio ...................... MIT
+  idna ....................... BSD-3-Clause
+  certifi .................... MPL-2.0 (https://github.com/certifi/python-certifi)
+  feedparser ................. BSD-2-Clause
+  feedparser-sgmllib ......... PSF License
+  pydantic, pydantic-core .... MIT
+  pydantic-settings .......... MIT
+  annotated-types ............ MIT
+  typing-extensions .......... PSF License
+  typing-inspection .......... MIT
+  python-dotenv .............. BSD-3-Clause
+  platformdirs ............... MIT
+  keyring .................... MIT
+  jaraco.classes, jaraco.context, jaraco.functools ... MIT
+  more-itertools ............. MIT
+  pywin32-ctypes ............. BSD-3-Clause
+
+El ejecutable se genera con PyInstaller (GPL 2.0 con excepción de bootloader,
+que permite distribuir el resultado con cualquier licencia).
