@@ -16,14 +16,14 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from pydesktop.config import Prefs
-from pydesktop.ui.components.card import Card
-from pydesktop.ui.components.chip import Chip
-from pydesktop.ui.components.clickable_card import ClickableCard
-from pydesktop.ui.theme.icons import icon_for, load_icon
-from pydesktop.ui.theme.qss import _min_height, build_stylesheet
-from pydesktop.ui.theme.sheets import CardSurface, clickable_card_sheet
-from pydesktop.ui.theme.tokens import (
+from atalaya.config import Prefs
+from atalaya.ui.components.card import Card
+from atalaya.ui.components.chip import Chip
+from atalaya.ui.components.clickable_card import ClickableCard
+from atalaya.ui.theme.icons import icon_for, load_icon
+from atalaya.ui.theme.qss import _min_height, build_stylesheet
+from atalaya.ui.theme.sheets import CardSurface, clickable_card_sheet
+from atalaya.ui.theme.tokens import (
     BORDER_FOCUS,
     BORDER_STRONG,
     BORDER_SUBTLE,
@@ -41,10 +41,10 @@ from pydesktop.ui.theme.tokens import (
     WIDGET_ACCENTS,
     with_alpha,
 )
-from pydesktop.ui.widgets.aoe2.aoe2_widget import Aoe2Widget
+from atalaya.ui.widgets.aoe2.aoe2_widget import Aoe2Widget
 
 HEX_COLOR_PATTERN = re.compile(r'"#[0-9A-Fa-f]{6}"')
-UI_ROOT = Path(__file__).parents[1] / "src" / "pydesktop" / "ui"
+UI_ROOT = Path(__file__).parents[1] / "src" / "atalaya" / "ui"
 TOKENS_PATH = UI_ROOT / "theme" / "tokens.py"
 QSS_PATH = UI_ROOT / "theme" / "style.qss.tmpl"
 SHEETS_PATH = UI_ROOT / "theme" / "sheets.py"
@@ -339,8 +339,8 @@ def test_every_button_in_the_window_shows_the_hand_cursor(qtbot: QtBot) -> None:
     def mock(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, request=request)
 
-    from pydesktop.config import Prefs, Settings
-    from pydesktop.ui.main_window import MainWindow
+    from atalaya.config import Prefs, Settings
+    from atalaya.ui.main_window import MainWindow
 
     with httpx.Client(transport=httpx.MockTransport(mock)) as http:
         window = MainWindow(Prefs(), Settings(_env_file=None), http, lambda: None)

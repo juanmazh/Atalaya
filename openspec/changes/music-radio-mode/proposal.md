@@ -26,7 +26,7 @@ servicio de YouTube.
 
 - **Spike obligatorio antes de implementar nada.** `scripts/spike_youtube_player.py` gana la
   opción `--mix`, que carga el mix de un vídeo con la configuración real del reproductor
-  (`host: https://www.youtube-nocookie.com`, `origin: https://pydesktop.local`) e imprime por
+  (`host: https://www.youtube-nocookie.com`, `origin: https://atalaya.local`) e imprime por
   consola `onStateChange`, `getPlaylist()` y `getPlaylistIndex()` en cuanto empieza a sonar. Si el
   mix no se reproduce o `getPlaylist()` devuelve vacío, **el resto del cambio no se implementa** y
   se informa. El resultado se anota en `docs/DECISIONS.md` junto a las decisiones del reproductor.

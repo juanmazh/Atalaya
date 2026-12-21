@@ -4,7 +4,7 @@
 
 - [x] 1.1 Añadir a `scripts/spike_youtube_player.py` la opción `--mix`, que carga el Mix del vídeo
   de `--video` con la configuración real del reproductor (`host: https://www.youtube-nocookie.com`,
-  `origin: https://pydesktop.local`, `autoplay: 1` y `PlaybackRequiresUserGesture = False`) con
+  `origin: https://atalaya.local`, `autoplay: 1` y `PlaybackRequiresUserGesture = False`) con
   `player.loadPlaylist({list: "RD" + videoId, listType: "playlist", index: 1})`, e imprime por
   consola cada `onStateChange` y, en cuanto el estado es 1 o 3, el `getPlaylistIndex()` y el
   `getPlaylist()` completo. Verificar ejecutando

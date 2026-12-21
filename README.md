@@ -1,6 +1,6 @@
-# PyDesktop
+# Atalaya
 
-[![CI](https://github.com/juanmazh/pydesktop/actions/workflows/ci.yml/badge.svg)](https://github.com/juanmazh/pydesktop/actions/workflows/ci.yml)
+[![CI](https://github.com/juanmazh/atalaya/actions/workflows/ci.yml/badge.svg)](https://github.com/juanmazh/atalaya/actions/workflows/ci.yml)
 
 Dashboard de escritorio en Python para la pantalla que sobra cuando trabajas con dos monitores.
 Pensado para leerse a un metro de distancia, así que usa tipografías grandes, mucho contraste y
@@ -44,7 +44,7 @@ Solo la búsqueda de vídeos necesita credenciales; Noticias y AoE2 funcionan si
 5. Pégala en `.env`:
 
    ```dotenv
-   PYDESKTOP_YOUTUBE_API_KEY=tu_clave_aquí
+   ATALAYA_YOUTUBE_API_KEY=tu_clave_aquí
    ```
 
 La cuota gratuita da unas 100 búsquedas al día; las consultas repetidas se sirven de caché.
@@ -52,8 +52,8 @@ La cuota gratuita da unas 100 búsquedas al día; las consultas repetidas se sir
 ## Arranque
 
 ```bash
-uv run python -m pydesktop            # a pantalla completa en la pantalla configurada
-uv run python -m pydesktop --windowed  # en una ventana, para desarrollar
+uv run python -m atalaya            # a pantalla completa en la pantalla configurada
+uv run python -m atalaya --windowed  # en una ventana, para desarrollar
 ```
 
 `run.bat` hace lo mismo con `pythonw`, sin ventana de consola:
@@ -69,7 +69,7 @@ run.bat --screen 1
 Primero mira los índices disponibles:
 
 ```bash
-uv run python -m pydesktop --list-screens
+uv run python -m atalaya --list-screens
 ```
 
 ```
@@ -93,7 +93,7 @@ Las preferencias viven en la carpeta de configuración del usuario y se crean so
 por defecto la primera vez que arranca la app:
 
 ```
-%LOCALAPPDATA%\PyDesktop\prefs.json
+%LOCALAPPDATA%\Atalaya\prefs.json
 ```
 
 Ahí se guardan la pantalla y la escala de la interfaz, el volumen, la radio automática del widget de
@@ -102,7 +102,11 @@ los temas de noticias con su color y sus intervalos de refresco, y los `watch_pr
 (las cuentas que salen fijadas arriba). El archivo se escribe de forma atómica, así que se puede
 editar a mano con la app cerrada.
 
-El registro está en `%LOCALAPPDATA%\PyDesktop\Logs\pydesktop.log` (1 MB × 3 rotaciones).
+Si vienes de cuando el proyecto se llamaba PyDesktop, la primera vez que arranca copia tu
+`%LOCALAPPDATA%\PyDesktop\prefs.json` a la carpeta nueva, y en `.env` la variable pasa a llamarse
+`ATALAYA_YOUTUBE_API_KEY`.
+
+El registro está en `%LOCALAPPDATA%\Atalaya\Logs\atalaya.log` (1 MB × 3 rotaciones).
 
 ## Arrancar con Windows
 
@@ -134,7 +138,7 @@ uv run ruff format --check .      # formato
 - **YouTube**: YouTube Data API v3 para buscar y la IFrame Player API para reproducir. Algunos vídeos
   no permiten incrustación (errores 101 y 150) y se saltan solos.
 - **Iconos**: [Tabler Icons](https://tabler.io/icons), licencia MIT
-  (`src/pydesktop/ui/theme/icons/LICENSE-tabler.txt`, © 2020-2026 Paweł Kuna).
+  (`src/atalaya/ui/theme/icons/LICENSE-tabler.txt`, © 2020-2026 Paweł Kuna).
 
 ## Licencia
 

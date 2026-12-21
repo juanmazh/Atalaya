@@ -1,10 +1,10 @@
-"""Pruebas de los workers de PyDesktop."""
+"""Pruebas de los workers de Atalaya."""
 
 from PySide6.QtCore import QThread
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
-from pydesktop.core.workers import run_in_thread
+from atalaya.core.workers import run_in_thread
 
 
 def _double(value: int) -> int:

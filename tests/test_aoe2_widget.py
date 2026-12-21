@@ -12,23 +12,23 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QLabel, QPushButton
 from pytestqt.qtbot import QtBot
 
-from pydesktop.config import Prefs
-from pydesktop.services.aoe2.client import SPAIN_COUNTRY, Aoe2Error
-from pydesktop.services.aoe2.models import LeaderboardPlayer, LiveMatch, LivePlayer
-from pydesktop.services.aoe2.urls import player_url
-from pydesktop.ui.components.clickable_card import CARD_PADDING
-from pydesktop.ui.components.elided_label import ElidedLabel
-from pydesktop.ui.theme.qss import build_stylesheet
-from pydesktop.ui.theme.tokens import (
+from atalaya.config import Prefs
+from atalaya.services.aoe2.client import SPAIN_COUNTRY, Aoe2Error
+from atalaya.services.aoe2.models import LeaderboardPlayer, LiveMatch, LivePlayer
+from atalaya.services.aoe2.urls import player_url
+from atalaya.ui.components.clickable_card import CARD_PADDING
+from atalaya.ui.components.elided_label import ElidedLabel
+from atalaya.ui.theme.qss import build_stylesheet
+from atalaya.ui.theme.tokens import (
     BORDER_FOCUS,
     BORDER_SUBTLE,
     CONTROL_LARGE,
     DOT_SMALL,
     SPACE_XS,
 )
-from pydesktop.ui.widgets.aoe2.aoe2_widget import Aoe2Widget
-from pydesktop.ui.widgets.aoe2.match_card import CARD_OBJECT_NAME, PLAYER_DOT_NAME, MatchCard
-from pydesktop.ui.widgets.aoe2.top_players_list import TOP_PLAYERS_LIST_NAME, TopPlayersList
+from atalaya.ui.widgets.aoe2.aoe2_widget import Aoe2Widget
+from atalaya.ui.widgets.aoe2.match_card import CARD_OBJECT_NAME, PLAYER_DOT_NAME, MatchCard
+from atalaya.ui.widgets.aoe2.top_players_list import TOP_PLAYERS_LIST_NAME, TopPlayersList
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "aoe2_ongoing_sample.jsonl"
 EXPECTED_MATCH_COUNT = 8

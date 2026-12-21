@@ -1,4 +1,4 @@
-"""Configuración común de las pruebas de PyDesktop."""
+"""Configuración común de las pruebas de Atalaya."""
 
 from pathlib import Path
 

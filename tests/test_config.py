@@ -1,4 +1,4 @@
-"""Pruebas de configuración y preferencias de PyDesktop."""
+"""Pruebas de configuración y preferencias de Atalaya."""
 
 import json
 import logging
@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from pydesktop.config import Prefs, Topic, load_prefs, save_prefs
-from pydesktop.services.aoe2.client import SPAIN_COUNTRY
+from atalaya.config import Prefs, Topic, load_prefs, save_prefs
+from atalaya.services.aoe2.client import SPAIN_COUNTRY
 
 
 def test_load_prefs_creates_defaults(tmp_prefs_path: Path) -> None:

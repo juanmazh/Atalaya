@@ -2,10 +2,10 @@
 
 from datetime import UTC, datetime, timedelta
 
-from pydesktop.config import Topic
-from pydesktop.services.news.aggregator import NewsAggregator
-from pydesktop.services.news.google_news import NewsError
-from pydesktop.services.news.models import NewsItem
+from atalaya.config import Topic
+from atalaya.services.news.aggregator import NewsAggregator
+from atalaya.services.news.google_news import NewsError
+from atalaya.services.news.models import NewsItem
 
 
 class _FakeProvider:

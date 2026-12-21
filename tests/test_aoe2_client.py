@@ -9,8 +9,8 @@ from typing import Any
 import httpx
 import pytest
 
-from pydesktop.services.aoe2.client import SPAIN_COUNTRY, Aoe2CompanionClient, Aoe2Error
-from pydesktop.services.aoe2.models import LeaderboardPlayer
+from atalaya.services.aoe2.client import SPAIN_COUNTRY, Aoe2CompanionClient, Aoe2Error
+from atalaya.services.aoe2.models import LeaderboardPlayer
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "aoe2_leaderboard_sample.json"
 

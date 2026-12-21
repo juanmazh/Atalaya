@@ -7,8 +7,8 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
-from pydesktop.config import Topic
-from pydesktop.services.news.google_news import (
+from atalaya.config import Topic
+from atalaya.services.news.google_news import (
     GoogleNewsProvider,
     NewsError,
     build_search_url,

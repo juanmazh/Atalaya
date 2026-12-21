@@ -3,7 +3,7 @@
 from PySide6.QtWidgets import QLabel
 from pytestqt.qtbot import QtBot
 
-from pydesktop.ui.components.elided_label import ElidedLabel
+from atalaya.ui.components.elided_label import ElidedLabel
 
 SHORT_TEXT = "Texto corto"
 LONG_TEXT = ("palabra bastante larga " * 50)[:500]

@@ -12,15 +12,15 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from pydesktop.config import Prefs, Topic
-from pydesktop.services.news.models import NewsBatch, NewsItem
-from pydesktop.ui.components.chip import Chip
-from pydesktop.ui.components.clickable_card import CARD_PADDING
-from pydesktop.ui.theme.tokens import SPACE_XS, SPACING_SCALE, TOPIC_PALETTE
-from pydesktop.ui.widgets.news.featured_card import FeaturedCard
-from pydesktop.ui.widgets.news.news_card import CARD_OBJECT_NAME, NewsCard, format_relative_time
-from pydesktop.ui.widgets.news.news_widget import NewsWidget
-from pydesktop.ui.widgets.news.topics_dialog import TopicsDialog
+from atalaya.config import Prefs, Topic
+from atalaya.services.news.models import NewsBatch, NewsItem
+from atalaya.ui.components.chip import Chip
+from atalaya.ui.components.clickable_card import CARD_PADDING
+from atalaya.ui.theme.tokens import SPACE_XS, SPACING_SCALE, TOPIC_PALETTE
+from atalaya.ui.widgets.news.featured_card import FeaturedCard
+from atalaya.ui.widgets.news.news_card import CARD_OBJECT_NAME, NewsCard, format_relative_time
+from atalaya.ui.widgets.news.news_widget import NewsWidget
+from atalaya.ui.widgets.news.topics_dialog import TopicsDialog
 
 TOPIC_IDS = ("real-jaen", "ia", "informatica", "aoe")
 LARGE_BATCH_SIZE = 30

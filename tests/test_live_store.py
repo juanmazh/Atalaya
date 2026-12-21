@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from pydesktop.services.aoe2.live_store import LiveMatchStore
-from pydesktop.services.aoe2.models import LivePlayer
-from pydesktop.services.aoe2.urls import (
+from atalaya.services.aoe2.live_store import LiveMatchStore
+from atalaya.services.aoe2.models import LivePlayer
+from atalaya.services.aoe2.urls import (
     build_ongoing_socket_url,
     match_url,
     player_url,

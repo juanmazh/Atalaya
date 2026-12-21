@@ -65,7 +65,7 @@ interruptor no necesita reglas nuevas.
 ### D1. El spike es una puerta, no una sugerencia
 
 `scripts/spike_youtube_player.py --mix` carga el Mix con la misma configuración que usa producción
-(`host: https://www.youtube-nocookie.com`, `origin: https://pydesktop.local`, `autoplay: 1`,
+(`host: https://www.youtube-nocookie.com`, `origin: https://atalaya.local`, `autoplay: 1`,
 `PlaybackRequiresUserGesture = False`) e imprime `onStateChange`, `getPlaylist()` y
 `getPlaylistIndex()`. Si el mix no suena o la lista viene vacía, el resto del cambio no se
 escribe y se informa con la salida real.
@@ -157,7 +157,7 @@ desde `search.py`, que ata dos módulos hermanos que no tienen relación entre s
 `videos()` a `YouTubeSearchClient`, que evita el parámetro nuevo del widget pero mete en un cliente
 llamado "búsqueda" una segunda operación con otros parámetros, sin caché y con otro modo de fallo.
 
-Coste asumido: `tests/test_youtube_search.py` cambia sus imports a `pydesktop.services.youtube.api`.
+Coste asumido: `tests/test_youtube_search.py` cambia sus imports a `atalaya.services.youtube.api`.
 Es el único archivo existente que se rompe y no hay ningún otro importador de esas excepciones.
 
 ### D9. El puente valida; el widget nunca ve JSON

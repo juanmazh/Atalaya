@@ -17,18 +17,18 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from pydesktop.config import Prefs
-from pydesktop.core.images import ImageLoader
-from pydesktop.services.youtube.api import YouTubeError
-from pydesktop.services.youtube.models import VideoResult
-from pydesktop.services.youtube.search import YouTubeSearchClient
-from pydesktop.ui.theme.tokens import CONTROL_LARGE, ICON_LARGE, SPACE_XS, TOUCH_TARGET
-from pydesktop.ui.widgets.music.music_widget import (
+from atalaya.config import Prefs
+from atalaya.core.images import ImageLoader
+from atalaya.services.youtube.api import YouTubeError
+from atalaya.services.youtube.models import VideoResult
+from atalaya.services.youtube.search import YouTubeSearchClient
+from atalaya.ui.theme.tokens import CONTROL_LARGE, ICON_LARGE, SPACE_XS, TOUCH_TARGET
+from atalaya.ui.widgets.music.music_widget import (
     RADIO_THUMBNAIL_HEIGHT,
     RADIO_THUMBNAIL_WIDTH,
     MusicWidget,
 )
-from pydesktop.ui.widgets.music.result_item import CARD_OBJECT_NAME, ResultItem
+from atalaya.ui.widgets.music.result_item import CARD_OBJECT_NAME, ResultItem
 
 
 class _FakePlayer(QWidget):

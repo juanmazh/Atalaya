@@ -1,8 +1,8 @@
-"""Pruebas de la configuración de logging de PyDesktop."""
+"""Pruebas de la configuración de logging de Atalaya."""
 
 import logging
 
-from pydesktop.core.logging_setup import setup_logging
+from atalaya.core.logging_setup import setup_logging
 
 
 def test_setup_logging_raises_http_loggers_to_warning() -> None:

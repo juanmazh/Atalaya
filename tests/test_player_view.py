@@ -8,8 +8,8 @@ import pytest
 from PySide6.QtCore import QObject, Signal
 from pytestqt.qtbot import QtBot
 
-from pydesktop.ui.widgets.music.player_bridge import PlayerBridge
-from pydesktop.ui.widgets.music.player_view import PlayerView
+from atalaya.ui.widgets.music.player_bridge import PlayerBridge
+from atalaya.ui.widgets.music.player_view import PlayerView
 
 
 def test_bridge_emits_the_playlist_it_receives(qtbot: QtBot) -> None:

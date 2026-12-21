@@ -8,9 +8,9 @@ from typing import Any
 import httpx
 import pytest
 
-from pydesktop.services.youtube.api import MissingApiKeyError, QuotaExceededError, YouTubeError
-from pydesktop.services.youtube.models import VideoResult
-from pydesktop.services.youtube.videos import YouTubeVideosClient, chunk_video_ids
+from atalaya.services.youtube.api import MissingApiKeyError, QuotaExceededError, YouTubeError
+from atalaya.services.youtube.models import VideoResult
+from atalaya.services.youtube.videos import YouTubeVideosClient, chunk_video_ids
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "youtube_videos_sample.json"
 API_KEY = "test-key"

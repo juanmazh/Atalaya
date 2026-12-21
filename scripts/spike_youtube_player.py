@@ -15,7 +15,7 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication
 
-BASE_URL = "https://pydesktop.local/"
+BASE_URL = "https://atalaya.local/"
 DEFAULT_VIDEO_ID = "jfKfPfyJRdk"
 MIX_INDEX = 1
 VIEW_WIDTH = 960
@@ -26,7 +26,7 @@ HTML_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>PyDesktop YouTube spike</title>
+<title>Atalaya YouTube spike</title>
 <script src="https://www.youtube.com/iframe_api"></script>
 </head>
 <body>
@@ -49,7 +49,7 @@ function onYouTubeIframeAPIReady() {
       controls: 1,
       rel: 0,
       playsinline: 1,
-      origin: 'https://pydesktop.local'
+      origin: 'https://atalaya.local'
     },
     events: {
       onReady: function (event) {
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     view.setPage(page)
     view.resize(VIEW_WIDTH, VIEW_HEIGHT)
     mode = "MIX" if arguments.mix else arguments.variant.upper()
-    view.setWindowTitle(f"PyDesktop YouTube spike {mode}")
+    view.setWindowTitle(f"Atalaya YouTube spike {mode}")
     view.settings().setAttribute(
         QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture,
         False,

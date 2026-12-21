@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  PyDesktop: dashboard de escritorio en Python 3.12 + PySide6 (Qt Widgets, QtWebEngine) para la pantalla
+  Atalaya: dashboard de escritorio en Python 3.12 + PySide6 (Qt Widgets, QtWebEngine) para la pantalla
   del portátil, en Windows. Tres widgets: Música (YouTube), Noticias (Google News RSS) y AoE2 en directo
   (aoe2companion). Reglas de código y arquitectura en AGENTS.md; sistema visual en openspec/specs/ui-design.
   Identificadores en inglés; docstrings, comentarios, textos de UI y artefactos de OpenSpec en español.

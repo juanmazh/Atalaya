@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-uv run pythonw -m pydesktop %*
+uv run pythonw -m atalaya %*

@@ -1,4 +1,4 @@
-"""Captura respuestas reales de las APIs usadas por PyDesktop."""
+"""Captura respuestas reales de las APIs usadas por Atalaya."""
 
 import asyncio
 import json
@@ -10,12 +10,12 @@ from urllib.parse import urlencode
 import httpx
 from websockets.asyncio.client import connect
 
-from pydesktop.config import Settings
+from atalaya.config import Settings
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 PROBE_DIR = ROOT_DIR / "probe_output"
 FIXTURE_DIR = ROOT_DIR / "tests" / "fixtures"
-USER_AGENT = "PyDesktop/0.1 (personal desktop dashboard)"
+USER_AGENT = "Atalaya/0.1 (personal desktop dashboard)"
 HTTP_HEADERS = {"User-Agent": USER_AGENT}
 GOOGLE_NEWS_URL = (
     "https://news.google.com/rss/search?q=%22Real%20Ja%C3%A9n%22%20when:7d&hl=es&gl=ES&ceid=ES:es"
@@ -87,7 +87,7 @@ def _probe_youtube(
     api_key: str | None,
 ) -> tuple[int, int, list[str], list[str]] | None:
     if not api_key:
-        print("YouTube: omitido; no hay PYDESKTOP_YOUTUBE_API_KEY en .env")
+        print("YouTube: omitido; no hay ATALAYA_YOUTUBE_API_KEY en .env")
         return None
 
     params = {

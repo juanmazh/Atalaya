@@ -1,4 +1,4 @@
-"""Pruebas de la ventana principal de PyDesktop."""
+"""Pruebas de la ventana principal de Atalaya."""
 
 import re
 from itertools import pairwise
@@ -9,11 +9,11 @@ from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QGridLayout, QWidget
 from pytestqt.qtbot import QtBot
 
-from pydesktop.config import Prefs, Settings
-from pydesktop.ui.components.card import Card
-from pydesktop.ui.main_window import MainWindow, tab_order_controls
-from pydesktop.ui.theme.qss import build_stylesheet
-from pydesktop.ui.widgets.music.music_widget import AUTOPLAY_TOOLTIP
+from atalaya.config import Prefs, Settings
+from atalaya.ui.components.card import Card
+from atalaya.ui.main_window import MainWindow, tab_order_controls
+from atalaya.ui.theme.qss import build_stylesheet
+from atalaya.ui.widgets.music.music_widget import AUTOPLAY_TOOLTIP
 
 
 def _persist_prefs() -> None:

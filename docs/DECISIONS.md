@@ -36,3 +36,12 @@ Se empieza por el índice 1 y no por el 0 porque el índice 0 de un `RD` es el p
 
 Dos detalles que salieron del spike y condicionan el código: no hay que pasar `videoId` en el constructor de `YT.Player` cuando se carga un Mix (con `videoId: null` el reproductor lanza `Uncaught Error: Invalid video id` y no llega a emitir `onReady`), y no hay que llamar a `playVideo()` después de `loadPlaylist` (provoca `onError 2`; con `autoplay: 1` el Mix ya arranca solo). El vídeo por defecto `jfKfPfyJRdk` tampoco sirve para el Mix: con él el spike falla con el mismo `Invalid video id`.
 
+
+## 2026-12-21 — PyDesktop pasa a llamarse Atalaya
+
+El nombre se cambia antes de publicar el repositorio: paquete `atalaya`, comando `atalaya`, variable
+`ATALAYA_YOUTUBE_API_KEY` y carpeta `%LOCALAPPDATA%\Atalaya`. Al arrancar, `migrate_legacy_prefs()`
+copia el `prefs.json` de `%LOCALAPPDATA%\PyDesktop` si todavía no existe el nuevo, sin tocar el
+antiguo. El `origin` del reproductor pasa a `https://atalaya.local`, que es igual de ficticio que el
+anterior. Las entradas anteriores de este archivo, `PLAN.md` y los cambios archivados de openspec
+conservan el nombre antiguo porque son historia.

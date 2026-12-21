@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sistema visual de PyDesktop: un dashboard a pantalla completa para la pantalla del portátil, que se mira
+Sistema visual de Atalaya: un dashboard a pantalla completa para la pantalla del portátil, que se mira
 a un metro de distancia y se toca de vez en cuando con el touchpad. Esta especificación describe el
 diseño **tal como está implementado** (septiembre de 2026, tema "Medianoche"). Cualquier cambio
 estético se propone como delta sobre ella con `/opsx:propose`.
@@ -24,17 +24,17 @@ Deuda visual conocida (candidatos a los primeros cambios):
 ## Requirements
 
 ### Requirement: Tokens de diseño como única fuente de verdad
-El sistema SHALL definir en `src/pydesktop/ui/theme/tokens.py` todos los colores, tamaños de
+El sistema SHALL definir en `src/atalaya/ui/theme/tokens.py` todos los colores, tamaños de
 fuente, radio, la escala de espaciado, los tamaños de control, de icono y de indicador, y el
 grosor de los separadores. El QSS global SHALL generarse a partir de esos tokens con
-`build_stylesheet(ui_scale)`. Ningún archivo de `src/pydesktop/ui` salvo `tokens.py` MUST
+`build_stylesheet(ui_scale)`. Ningún archivo de `src/atalaya/ui` salvo `tokens.py` MUST
 contener literales de color hexadecimal, MUST NOT declarar una constante propia de espaciado,
 de tamaño de control o de tamaño de icono, y MUST NOT contener un valor en píxeles que no
 sea `0` y no se interpole desde un token. Los colores que vienen de datos externos (color del
 jugador en AoE2, color de un tema de noticias guardado en `prefs.json`) son la única excepción.
 
 La escala de espaciado SHALL ser `SPACE_2XS` 4, `SPACE_XS` 8, `SPACE_SM` 12, `SPACE_MD` 16,
-`SPACE_LG` 24 y `SPACE_XL` 32, y todo margen, espaciado y `padding` de `src/pydesktop/ui` y de
+`SPACE_LG` 24 y `SPACE_XL` 32, y todo margen, espaciado y `padding` de `src/atalaya/ui` y de
 la plantilla QSS SHALL tomar su valor de ella. El primer peldaño es la mitad del segundo a
 propósito, para permitir ajustes de media unidad; cualquier otro valor MUST considerarse un
 error. Los tamaños de control SHALL ser `CONTROL_SMALL` 32, `CONTROL_MEDIUM` 40 y
@@ -183,7 +183,7 @@ actualizaciones de datos MUST NOT provocar saltos de layout visibles.
 - **THEN** la lista se redibuja una sola vez tras un debounce de 300 ms
 
 ### Requirement: Estados de interacción sistemáticos
-Todo control interactivo de `src/pydesktop/ui` SHALL definir los estados `:hover`, `:pressed`,
+Todo control interactivo de `src/atalaya/ui` SHALL definir los estados `:hover`, `:pressed`,
 `:focus` y `:disabled`, con los colores tomados de los tokens `BORDER_SUBTLE`,
 `BORDER_STRONG`, `BORDER_FOCUS`, `SURFACE_PRESSED` y `CONTROL_TINT`. El estado `:focus` SHALL
 dibujarse como un borde de `FOCUS_WIDTH` (2 px) en `BORDER_FOCUS` y MUST NOT depender del

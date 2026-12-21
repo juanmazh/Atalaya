@@ -1,11 +1,11 @@
-# AGENTS.md — PyDesktop
+# AGENTS.md — Atalaya
 
 Reglas permanentes del proyecto para cualquier agente (OpenCode u otro).
 El plan de trabajo vive en `PLAN.md`. Este archivo explica **cómo** se trabaja y `PLAN.md` explica **qué** hay que hacer.
 
 ## Qué es
 
-PyDesktop es un dashboard de escritorio en Python pensado para ocupar a pantalla completa
+Atalaya es un dashboard de escritorio en Python pensado para ocupar a pantalla completa
 la pantalla del portátil mientras se trabaja con dos monitores externos. Tiene tres widgets:
 
 1. **Música**: búsqueda en YouTube y reproductor embebido con cola.
@@ -34,9 +34,9 @@ Si una tarea parece necesitar otra librería, **para y pregunta**. No la instale
 
 ```bash
 uv sync                                  # instala dependencias (incluidas las de desarrollo)
-uv run python -m pydesktop               # arranca la app a pantalla completa
-uv run python -m pydesktop --windowed    # arranca en ventana (para desarrollo)
-uv run python -m pydesktop --list-screens
+uv run python -m atalaya               # arranca la app a pantalla completa
+uv run python -m atalaya --windowed    # arranca en ventana (para desarrollo)
+uv run python -m atalaya --list-screens
 uv run pytest -q                         # tests
 uv run ruff check .                      # lint
 uv run ruff format .                     # formatea
@@ -49,7 +49,7 @@ uv run ruff format --check .             # comprueba el formato sin tocar nada
 ## Arquitectura: capas y reglas de dependencia
 
 ```
-src/pydesktop/
+src/atalaya/
   core/       utilidades transversales: cliente HTTP, workers Qt, logging, rutas
   services/   lógica y acceso a datos. PYTHON PURO: prohibido importar PySide6
   ui/         todo lo visual (PySide6). Nunca hace peticiones HTTP directamente

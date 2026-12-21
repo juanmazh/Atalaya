@@ -2,8 +2,8 @@
 
 import pytest
 
-from pydesktop.services.youtube.models import VideoResult
-from pydesktop.services.youtube.queue import PlayQueue
+from atalaya.services.youtube.models import VideoResult
+from atalaya.services.youtube.queue import PlayQueue
 
 
 def _video(video_id: str) -> VideoResult:

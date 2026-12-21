@@ -1,7 +1,7 @@
 """Pruebas del formato y la resolución del puesto de AoE2."""
 
-from pydesktop.services.aoe2.client import SPAIN_COUNTRY
-from pydesktop.ui.widgets.aoe2.ranks import (
+from atalaya.services.aoe2.client import SPAIN_COUNTRY
+from atalaya.ui.widgets.aoe2.ranks import (
     EMPTY_RANK,
     active_scope,
     belongs_to_scope,
