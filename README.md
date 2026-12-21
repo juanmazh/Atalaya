@@ -1,5 +1,7 @@
 # PyDesktop
 
+[![CI](https://github.com/juanmazh/pydesktop/actions/workflows/ci.yml/badge.svg)](https://github.com/juanmazh/pydesktop/actions/workflows/ci.yml)
+
 Dashboard de escritorio en Python para la pantalla que sobra cuando trabajas con dos monitores.
 Pensado para leerse a un metro de distancia, así que usa tipografías grandes, mucho contraste y
 poca densidad. Tres tarjetas en pantalla completa:
@@ -133,3 +135,7 @@ uv run ruff format --check .      # formato
   no permiten incrustación (errores 101 y 150) y se saltan solos.
 - **Iconos**: [Tabler Icons](https://tabler.io/icons), licencia MIT
   (`src/pydesktop/ui/theme/icons/LICENSE-tabler.txt`, © 2020-2026 Paweł Kuna).
+
+## Licencia
+
+[MIT](LICENSE).
