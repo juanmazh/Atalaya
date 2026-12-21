@@ -36,6 +36,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--windowed", action="store_true", help="Abre una ventana normal")
     parser.add_argument("--screen", type=int, metavar="N", help="Elige la pantalla por índice")
     parser.add_argument(
+        "--first-run",
+        action="store_true",
+        help="Vuelve a mostrar el asistente de primer arranque",
+    )
+    parser.add_argument(
         "--list-screens",
         action="store_true",
         help="Lista las pantallas disponibles",
@@ -140,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     registry = WindowsRunRegistry() if autostart.is_supported() else None
     application.setStyleSheet(build_stylesheet(prefs.ui.ui_scale))
     with create_http_client() as http:
-        if not prefs.ui.first_run_done:
+        if arguments.first_run or not prefs.ui.first_run_done:
             _run_first_run_wizard(prefs, http, secret_store, settings.youtube_api_key)
             application.setStyleSheet(build_stylesheet(prefs.ui.ui_scale))
         screen = _select_screen(application, arguments.screen, prefs.ui.screen_index)

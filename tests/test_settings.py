@@ -321,3 +321,11 @@ def test_wizard_asks_for_the_screen_with_several_monitors(qtbot: QtBot, http: ht
     qtbot.addWidget(wizard)
 
     assert len(wizard.pageIds()) == 3
+
+
+def test_first_run_flag_is_parsed() -> None:
+    """``--first-run`` permite repetir el asistente."""
+    from atalaya.app import parse_args
+
+    assert parse_args(["--first-run"]).first_run is True
+    assert parse_args([]).first_run is False

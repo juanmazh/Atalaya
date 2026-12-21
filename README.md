@@ -69,6 +69,7 @@ sitio. Al guardar, las tarjetas se recargan sin reiniciar la app.
 ```bash
 uv run python -m atalaya            # a pantalla completa en la pantalla configurada
 uv run python -m atalaya --windowed  # en una ventana, para desarrollar
+uv run python -m atalaya --first-run # repite el asistente de primer arranque
 ```
 
 `run.bat` hace lo mismo con `pythonw`, sin ventana de consola:
