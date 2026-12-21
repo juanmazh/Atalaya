@@ -162,7 +162,7 @@ iscc /DAppVersion=0.1.0 packaging\atalaya.iss           # dist\Atalaya-Setup-0.1
 ```
 
 Para publicar una versión: sube `version` en `pyproject.toml`, haz merge y etiqueta
-(`git tag v0.2.0 && git push origin v0.2.0`). El icono sale de `src/atalaya/assets/atalaya.svg`;
+(`git tag v0.2.0 && git push origin v0.2.0`), o lanza el workflow *Release* a mano en Actions con «Publicar» marcado. El icono sale de `src/atalaya/assets/atalaya.svg`;
 si lo cambias, regenera el `.ico` y las imágenes del instalador con
 `uv run python scripts/build_icon.py`.
 
