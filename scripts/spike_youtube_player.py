@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication
 
 BASE_URL = "https://pydesktop.local/"
 DEFAULT_VIDEO_ID = "jfKfPfyJRdk"
+MIX_INDEX = 1
 VIEW_WIDTH = 960
 VIEW_HEIGHT = 540
 REFERER_DOMAINS = ("youtube.com", "youtube-nocookie.com", "googlevideo.com")
@@ -31,12 +32,18 @@ HTML_TEMPLATE = """<!doctype html>
 <body>
 <div id="player"></div>
 <script>
+var mixPlaylist = __MIX_JSON__;
+
+function reportPlaylist(event) {
+  console.log('getPlaylistIndex', event.target.getPlaylistIndex());
+  console.log('getPlaylist', JSON.stringify(event.target.getPlaylist()));
+}
+
 function onYouTubeIframeAPIReady() {
-  new YT.Player('player', {
+  var options = {
     host: 'https://www.youtube-nocookie.com',
     width: 853,
     height: 480,
-    videoId: __VIDEO_ID_JSON__,
     playerVars: {
       autoplay: 1,
       controls: 1,
@@ -47,16 +54,27 @@ function onYouTubeIframeAPIReady() {
     events: {
       onReady: function (event) {
         console.log('onReady', event.target.getPlayerState());
-        event.target.playVideo();
+        if (mixPlaylist === null) {
+          event.target.playVideo();
+        } else {
+          event.target.loadPlaylist(mixPlaylist);
+        }
       },
       onStateChange: function (event) {
         console.log('onStateChange', event.data);
+        if (mixPlaylist !== null && (event.data === 1 || event.data === 3)) {
+          reportPlaylist(event);
+        }
       },
       onError: function (event) {
         console.log('onError', event.data);
       }
     }
-  });
+  };
+  if (mixPlaylist === null) {
+    options.videoId = __VIDEO_ID_JSON__;
+  }
+  new YT.Player('player', options);
 }
 </script>
 </body>
@@ -87,15 +105,25 @@ class _RefererInterceptor(QWebEngineUrlRequestInterceptor):
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Analiza la variante y el vídeo del spike."""
+    """Analiza la variante, el vídeo y el modo del spike."""
     parser = argparse.ArgumentParser(description="Spike del reproductor de YouTube")
     parser.add_argument("--variant", choices=("a", "b"), default="a")
     parser.add_argument("--video", default=DEFAULT_VIDEO_ID)
+    parser.add_argument(
+        "--mix",
+        action="store_true",
+        help="Carga el Mix automático del vídeo en lugar del vídeo suelto",
+    )
     return parser.parse_args(argv)
 
 
-def _build_html(video_id: str) -> str:
-    return HTML_TEMPLATE.replace("__VIDEO_ID_JSON__", json.dumps(video_id))
+def _build_html(video_id: str, mix: bool = False) -> str:
+    playlist = (
+        {"list": f"RD{video_id}", "listType": "playlist", "index": MIX_INDEX} if mix else None
+    )
+    return HTML_TEMPLATE.replace(
+        "__VIDEO_ID_JSON__", json.dumps(None if mix else video_id)
+    ).replace("__MIX_JSON__", json.dumps(playlist))
 
 
 def _on_console_message(
@@ -120,7 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     page = _LoggingPage()
     view.setPage(page)
     view.resize(VIEW_WIDTH, VIEW_HEIGHT)
-    view.setWindowTitle(f"PyDesktop YouTube spike {arguments.variant.upper()}")
+    mode = "MIX" if arguments.mix else arguments.variant.upper()
+    view.setWindowTitle(f"PyDesktop YouTube spike {mode}")
     view.settings().setAttribute(
         QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture,
         False,
@@ -131,7 +160,9 @@ def main(argv: list[str] | None = None) -> int:
         interceptor = _RefererInterceptor()
         page.profile().setUrlRequestInterceptor(interceptor)
 
-    view.setHtml(_build_html(arguments.video), QUrl(BASE_URL))
+    if arguments.mix:
+        print(f"Mix automático de {arguments.video} desde el índice {MIX_INDEX}")
+    view.setHtml(_build_html(arguments.video, arguments.mix), QUrl(BASE_URL))
     view.show()
     return application.exec()
 

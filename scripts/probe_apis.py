@@ -21,6 +21,7 @@ GOOGLE_NEWS_URL = (
     "https://news.google.com/rss/search?q=%22Real%20Ja%C3%A9n%22%20when:7d&hl=es&gl=ES&ceid=ES:es"
 )
 YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
+YOUTUBE_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 LEADERBOARD_URL = "https://data.aoe2companion.com/api/leaderboards/rm_1v1"
 SOCKET_URL = "wss://socket.aoe2companion.com/listen"
 REQUESTED_PER_PAGE = 100
@@ -84,7 +85,7 @@ def _youtube_items(payload: object) -> list[object]:
 def _probe_youtube(
     client: httpx.Client,
     api_key: str | None,
-) -> tuple[int, int, list[str]] | None:
+) -> tuple[int, int, list[str], list[str]] | None:
     if not api_key:
         print("YouTube: omitido; no hay PYDESKTOP_YOUTUBE_API_KEY en .env")
         return None
@@ -105,6 +106,41 @@ def _probe_youtube(
     items = _youtube_items(payload)
     serialized = json.dumps(payload, ensure_ascii=False, indent=2).replace(api_key, "")
     (FIXTURE_DIR / "youtube_search_sample.json").write_text(f"{serialized}\n", encoding="utf-8")
+    first_item_keys = _item_keys(items[0]) if items else []
+    return response.status_code, len(items), first_item_keys, _youtube_video_ids(items)
+
+
+def _youtube_video_ids(items: list[object]) -> list[str]:
+    """Saca los videoId de una captura de search.list para consultar videos.list."""
+    video_ids = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        video_data = item.get("id")
+        if isinstance(video_data, dict) and isinstance(video_data.get("videoId"), str):
+            video_ids.append(video_data["videoId"])
+    return video_ids
+
+
+def _probe_youtube_videos(
+    client: httpx.Client,
+    api_key: str,
+    video_ids: list[str],
+) -> tuple[int, int, list[str]] | None:
+    if not video_ids:
+        print("YouTube videos: omitido; la búsqueda no devolvió ids")
+        return None
+
+    response = client.get(
+        YOUTUBE_VIDEOS_URL,
+        params={"part": "snippet", "id": ",".join(video_ids), "key": api_key},
+    )
+    if not response.is_success:
+        raise RuntimeError(f"YouTube videos devolvió HTTP {response.status_code}")
+    payload = response.json()
+    items = _youtube_items(payload)
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2).replace(api_key, "")
+    (FIXTURE_DIR / "youtube_videos_sample.json").write_text(f"{serialized}\n", encoding="utf-8")
     first_item_keys = _item_keys(items[0]) if items else []
     return response.status_code, len(items), first_item_keys
 
@@ -233,7 +269,8 @@ def _find_player_keys(value: object) -> list[str]:
 
 def _print_summary(
     google_info: tuple[int, int, list[str]],
-    youtube_info: tuple[int, int, list[str]] | None,
+    youtube_info: tuple[int, int, list[str], list[str]] | None,
+    videos_info: tuple[int, int, list[str]] | None,
     leaderboard_status: int,
     leaderboard: dict[str, Any],
     players: list[dict[str, Any]],
@@ -256,6 +293,13 @@ def _print_summary(
             f"YouTube: HTTP={youtube_info[0]}, elementos={youtube_info[1]}, "
             f"claves_primer_item={youtube_info[2]}"
         )
+    if videos_info is None:
+        print("YouTube videos: omitido, sin ids de la búsqueda")
+    else:
+        print(
+            f"YouTube videos: HTTP={videos_info[0]}, elementos={videos_info[1]}, "
+            f"claves_primer_item={videos_info[2]}"
+        )
     print(
         f"AoE2 leaderboard: HTTP={leaderboard_status}, elementos={len(players)}, "
         f"claves_primer_jugador={_item_keys(players[0]) if players else []}, "
@@ -273,17 +317,31 @@ def main() -> int:
     """Ejecuta todos los sondeos y crea las capturas locales."""
     _prepare_directories()
     settings = Settings()
+    api_key = settings.youtube_api_key
     with httpx.Client(
         headers=HTTP_HEADERS,
         follow_redirects=True,
         timeout=HTTP_TIMEOUT_SECONDS,
     ) as client:
         google_info = _probe_google_news(client)
-        youtube_info = _probe_youtube(client, settings.youtube_api_key)
+        youtube_info = _probe_youtube(client, api_key)
+        videos_info = (
+            _probe_youtube_videos(client, api_key, youtube_info[3])
+            if youtube_info is not None and api_key
+            else None
+        )
         leaderboard_status, leaderboard, players = _probe_leaderboard(client)
 
     messages = _probe_socket(_profile_ids(players))
-    _print_summary(google_info, youtube_info, leaderboard_status, leaderboard, players, messages)
+    _print_summary(
+        google_info,
+        youtube_info,
+        videos_info,
+        leaderboard_status,
+        leaderboard,
+        players,
+        messages,
+    )
     return 0
 
 

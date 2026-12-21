@@ -28,6 +28,7 @@ from ..services.aoe2.client import Aoe2CompanionClient
 from ..services.news.aggregator import NewsAggregator
 from ..services.news.google_news import GoogleNewsProvider
 from ..services.youtube.search import YouTubeSearchClient
+from ..services.youtube.videos import YouTubeVideosClient
 from .components.card import Card
 from .theme.tokens import SPACE_XS, WIDGET_ACCENTS
 from .widgets.aoe2.aoe2_widget import Aoe2Widget
@@ -64,6 +65,7 @@ class MainWindow(QMainWindow):
             max_results=self._prefs.music.max_results,
             music_only=self._prefs.music.music_category_only,
         )
+        self._music_videos = YouTubeVideosClient(self._http, self._settings.youtube_api_key)
         self._news_aggregator = NewsAggregator(
             GoogleNewsProvider(self._http),
             max_items=self._prefs.news.max_items,
@@ -94,6 +96,7 @@ class MainWindow(QMainWindow):
                 card.set_content(
                     MusicWidget(
                         self._music_search,
+                        self._music_videos,
                         self._images,
                         self._prefs,
                         self._persist_prefs,

@@ -8,13 +8,13 @@ from typing import Any
 import httpx
 import pytest
 
-from pydesktop.services.youtube.models import VideoResult
-from pydesktop.services.youtube.search import (
+from pydesktop.services.youtube.api import (
     MissingApiKeyError,
     QuotaExceededError,
     YouTubeError,
-    YouTubeSearchClient,
 )
+from pydesktop.services.youtube.models import VideoResult
+from pydesktop.services.youtube.search import YouTubeSearchClient
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "youtube_search_sample.json"
 

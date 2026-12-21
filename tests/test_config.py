@@ -1,5 +1,6 @@
 """Pruebas de configuración y preferencias de PyDesktop."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -103,6 +104,49 @@ def test_aoe2_country_filter_keeps_other_prefs_when_unknown(
 
     assert loaded.aoe2.country_filter == "fr"
     assert loaded.ui.ui_scale == 1.15
+    assert "Preferencias corruptas" not in caplog.text
+
+
+def test_music_autoplay_radio_defaults_to_enabled(tmp_prefs_path: Path) -> None:
+    """La radio automática viene activada para un archivo recién creado."""
+    assert load_prefs(tmp_prefs_path).music.autoplay_radio is True
+
+
+def test_music_autoplay_radio_round_trip(tmp_prefs_path: Path) -> None:
+    """El interruptor se conserva al guardar y al volver a cargar."""
+    prefs = load_prefs(tmp_prefs_path)
+    prefs.music.autoplay_radio = False
+    save_prefs(prefs, tmp_prefs_path)
+
+    assert load_prefs(tmp_prefs_path).music.autoplay_radio is False
+
+    prefs.music.autoplay_radio = True
+    save_prefs(prefs, tmp_prefs_path)
+
+    assert load_prefs(tmp_prefs_path).music.autoplay_radio is True
+
+
+def test_music_autoplay_radio_defaults_when_the_key_is_absent(
+    tmp_prefs_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Un prefs.json anterior a esta opción arranca con la radio activada.
+
+    El valor por defecto de pydantic cubre el archivo entero: con un campo
+    opcional o con un tipo raro, ``load_prefs`` lo renombraría a ``.bak`` y se
+    perderían el volumen y los temas de noticias.
+    """
+    raw = json.loads(load_prefs(tmp_prefs_path).model_dump_json(indent=2))
+    del raw["music"]["autoplay_radio"]
+    tmp_prefs_path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    assert "autoplay_radio" not in tmp_prefs_path.read_text(encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING):
+        loaded = load_prefs(tmp_prefs_path)
+
+    assert loaded.music.autoplay_radio is True
+    assert loaded.music.volume == 60
+    assert loaded.news.topics
     assert "Preferencias corruptas" not in caplog.text
 
 

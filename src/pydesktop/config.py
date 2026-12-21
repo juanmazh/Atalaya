@@ -27,6 +27,7 @@ class MusicPrefs(BaseModel):
     music_category_only: bool = True
     max_results: int = 15
     volume: int = 60
+    autoplay_radio: bool = True
 
 
 class Topic(BaseModel):

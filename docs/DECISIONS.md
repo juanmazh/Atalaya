@@ -28,3 +28,11 @@ En Qt el modelo de caja de las hojas de estilo es `content + padding + border`, 
 
 El proveedor no documenta el parámetro, así que la decisión queda anotada aquí y no solo en el código: si algún día la API deja de filtrar en silencio, el síntoma es una lista de "ES #1" que nadie reconoce, y la comprobación para repetir es una petición real a la misma URL. En el ámbito mundial el parámetro no se envía en absoluto, para que la petición sea idéntica a la que ya se hacía.
 
+## 2026-09-26 — El Mix automático se carga con `loadPlaylist` y `index: 1`
+
+`uv run python scripts/spike_youtube_player.py --mix --video n61ULEU7CO0` con la configuración real del reproductor (`host: https://www.youtube-nocookie.com`, `origin: https://pydesktop.local`, `autoplay: 1` y `PlaybackRequiresUserGesture = False`) emite `onReady 5`, `onStateChange -1`, `onStateChange 3` y `onStateChange 1`: el Mix suena sin pedir permisos ni consumir cuota. Al empezar a sonar, `getPlaylistIndex()` devuelve `1` y `getPlaylist()` devuelve 50 identificadores. La lista cambia entre ejecuciones (el primer id fue `LDYUeI9wzEY` en una y `JTD_1mhZu2o` en otra), así que es contenido generado por YouTube y no un contrato: nada del widget puede depender de que haya 50 canciones ni de cuáles son.
+
+Se empieza por el índice 1 y no por el 0 porque el índice 0 de un `RD` es el propio vídeo del que parte el mix, y quien pulsa el botón quiere el primer tema parecido. La consecuencia es que la lista que se muestra incluye el vídeo semilla como primera fila y sale sin marcar mientras suena la segunda; se acepta para no mantener un desfase entre el índice mostrado y el del reproductor.
+
+Dos detalles que salieron del spike y condicionan el código: no hay que pasar `videoId` en el constructor de `YT.Player` cuando se carga un Mix (con `videoId: null` el reproductor lanza `Uncaught Error: Invalid video id` y no llega a emitir `onReady`), y no hay que llamar a `playVideo()` después de `loadPlaylist` (provoca `onError 2`; con `autoplay: 1` el Mix ya arranca solo). El vídeo por defecto `jfKfPfyJRdk` tampoco sirve para el Mix: con él el spike falla con el mismo `Invalid video id`.
+

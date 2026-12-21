@@ -13,6 +13,7 @@ from pydesktop.config import Prefs, Settings
 from pydesktop.ui.components.card import Card
 from pydesktop.ui.main_window import MainWindow, tab_order_controls
 from pydesktop.ui.theme.qss import build_stylesheet
+from pydesktop.ui.widgets.music.music_widget import AUTOPLAY_TOOLTIP
 
 
 def _persist_prefs() -> None:
@@ -122,6 +123,29 @@ def test_tab_order_controls_are_sorted_by_position(qtbot: QtBot) -> None:
             for card in window._cards
         ]
         assert columns == sorted(columns)
+
+
+def test_music_controls_follow_the_visual_order(qtbot: QtBot) -> None:
+    """La fila de controles de Música se recorre de izquierda a derecha.
+
+    ``tab_order_controls`` ordena por posición vertical y desempata por orden de
+    construcción, así que añadir el interruptor a la fila introduce un ``y`` más
+    que el de los botones: el recorrido solo es correcto si los controles se
+    construyen en el orden en que se ven.
+    """
+    transport = httpx.MockTransport(_mock_response)
+    expected = ("Anterior", "Reproducir", "Siguiente", "Radio", AUTOPLAY_TOOLTIP, "Volumen")
+    with httpx.Client(transport=transport) as http:
+        window = MainWindow(Prefs(), Settings(_env_file=None), http, _persist_prefs)
+        qtbot.addWidget(window)
+        window.show()
+        window.resize(1200, 800)
+        qtbot.waitExposed(window)
+
+        controls = [control for control in tab_order_controls(window._cards[0])]
+        names = [control.toolTip() for control in controls if control.toolTip() in expected]
+
+    assert names == list(expected)
 
 
 def test_stylesheet_has_no_unresolved_tokens() -> None:

@@ -94,9 +94,11 @@ por defecto la primera vez que arranca la app:
 %LOCALAPPDATA%\PyDesktop\prefs.json
 ```
 
-Ahí se guardan la pantalla y la escala de la interfaz, el volumen, los temas de noticias con su color
-y sus intervalos de refresco, y los `watch_profile_ids` de AoE2 (las cuentas que salen fijadas arriba).
-El archivo se escribe de forma atómica, así que se puede editar a mano con la app cerrada.
+Ahí se guardan la pantalla y la escala de la interfaz, el volumen, la radio automática del widget de
+Música (`music.autoplay_radio`, marcada por defecto: al acabar la cola sigue con canciones parecidas),
+los temas de noticias con su color y sus intervalos de refresco, y los `watch_profile_ids` de AoE2
+(las cuentas que salen fijadas arriba). El archivo se escribe de forma atómica, así que se puede
+editar a mano con la app cerrada.
 
 El registro está en `%LOCALAPPDATA%\PyDesktop\Logs\pydesktop.log` (1 MB × 3 rotaciones).
 

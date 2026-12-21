@@ -32,6 +32,7 @@ from pydesktop.ui.theme.tokens import (
     COLORS,
     CONTROL_LARGE,
     FOCUS_WIDTH,
+    ICON_LARGE,
     SPACE_MD,
     SPACE_XS,
     SPACING_SCALE,
@@ -74,6 +75,13 @@ def test_load_icon_raises_for_missing_svg() -> None:
     """Informa claramente cuando falta el recurso SVG."""
     with pytest.raises(FileNotFoundError, match="No existe el icono SVG"):
         load_icon("no-existe", "#F28FB0")
+
+
+def test_radio_icon_renders_svg(qtbot: QtBot) -> None:
+    """El icono de la radio se carga y se pinta con el acento de Música."""
+    pixmap = load_icon("radio", WIDGET_ACCENTS["music"], ICON_LARGE)
+
+    assert not pixmap.isNull()
 
 
 def test_accented_card_contains_icon(qtbot: QtBot) -> None:
@@ -372,11 +380,17 @@ def test_only_tokens_declare_spacing_constants() -> None:
 def test_visual_constants_stay_on_the_scale() -> None:
     """Los tamaños visuales locales o son tokens o son múltiplos de la escala.
 
-    Los dos casos que no la cumplen están justificados en el código: la
-    miniatura se deriva de su relación 16:9 y los tamaños iniciales del splitter
-    los recalcula la proporción de los stretch.
+    Los casos que no la cumplen están justificados en el código: las miniaturas
+    se derivan de su relación 16:9 y los tamaños iniciales del splitter los
+    recalcula la proporción de los stretch.
     """
-    exempt = {"THUMBNAIL_HEIGHT", "SPLITTER_TOP_SIZE", "SPLITTER_BOTTOM_SIZE", "MINIMUM_LINES"}
+    exempt = {
+        "THUMBNAIL_HEIGHT",
+        "RADIO_THUMBNAIL_HEIGHT",
+        "SPLITTER_TOP_SIZE",
+        "SPLITTER_BOTTOM_SIZE",
+        "MINIMUM_LINES",
+    }
     size_name = re.compile(r"(SIZE|WIDTH|HEIGHT|RADIUS)$")
     offenders = []
     for path in UI_ROOT.rglob("*.py"):
